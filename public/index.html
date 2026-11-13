@@ -316,6 +316,12 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: #2E4057
       <input type="number" id="spotDiscountAmount" min="0" value="0" onchange="calcSpot()">
     </div>
   </div>
+  <div class="form-row single">
+    <div>
+      <label>見積書備考</label>
+      <textarea id="spotEstimateNote" placeholder="スポット見積書の末尾に表示する備考があれば入力してください（請求書・領収書には表示されません）"></textarea>
+    </div>
+  </div>
   <div class="notice" style="margin-top:8px;">見積有効期限：発行日から10日後 ／ 請求支払期限：発行日から20日後</div>
   <div class="section-title">手続き選択</div>
   <input type="text" id="spotProcedureSearch" class="spot-search" placeholder="手続き名を検索（例：資格取得、年度更新）" oninput="filterSpotProcedures()">
@@ -1640,20 +1646,25 @@ function syncSpotItemsFromChecklist(showAlert = true) {
   // チェック・件数・対象区分の変更で明細を作り直しても、編集済みの手続き名は引き継ぐ。
   const customNames = new Map();
   spotItems.forEach(item => { if (item.checklist && item.customName) customNames.set(item.procedure, item.customName); });
+  // 手修正した単価も同様に引き継ぐ（チェックを外す・明細クリアで標準単価に戻る）。
+  const customUnits = new Map();
+  spotItems.forEach(item => { if (item.checklist && item.customUnit != null) customUnits.set(item.procedure, item.customUnit); });
   const checks = Array.from(document.querySelectorAll('.spot-procedure-check:checked'));
   const checkedItems = [];
   const skipped = [];
   checks.forEach(check => {
     const index = parseInt(check.value);
     const procedure = PROCEDURE_FEES[index];
-    const unit = getSpotUnit(procedure, type);
-    if (unit == null) {
+    const baseUnit = getSpotUnit(procedure, type);
+    if (baseUnit == null) {
       skipped.push(procedure.name);
       return;
     }
     const qtyInput = document.querySelector('.spot-procedure-qty[data-index="' + index + '"]');
     const qty = Math.max(1, parseInt(qtyInput && qtyInput.value) || 1);
-    checkedItems.push({ procedure, type, qty, unit, amount: qty * unit, checklist: true, customName: customNames.get(procedure) || '' });
+    const customUnit = customUnits.has(procedure) ? customUnits.get(procedure) : null;
+    const unit = customUnit != null ? customUnit : baseUnit;
+    checkedItems.push({ procedure, type, qty, unit, amount: qty * unit, checklist: true, customName: customNames.get(procedure) || '', customUnit });
   });
   spotItems = checkedItems.concat(manualItems);
   summarizeSpotItems();
@@ -1728,7 +1739,7 @@ function renderSpotItems() {
     const typeLabel = item.type === 'manual' ? '手入力' : (item.type === 'customer' ? '顧問先料金' : 'スポット価格');
     const typeClass = item.type === 'manual' ? ' spot-item-manual' : '';
     return '<tr><td><div class="spot-item-main">' + (index + 1) + '. <span class="spot-item-name" title="クリックで手続き名を編集" onclick="startSpotItemNameEdit(' + index + ', this)">' + escapeHtml(spotItemName(item)) + '<span class="spot-item-name-edit-mark">✎</span></span></div>' +
-      '<div class="spot-item-meta' + typeClass + '">' + typeLabel + '：<input type="number" min="1" value="' + item.qty + '" onchange="updateSpotItemQty(' + index + ', this.value)" style="width:64px; padding:3px 6px; font-size:12px; margin:0 3px;">件/名 × ' + item.unit.toLocaleString() + '円</div></td>' +
+      '<div class="spot-item-meta' + typeClass + '">' + typeLabel + '：<input type="number" min="1" value="' + item.qty + '" onchange="updateSpotItemQty(' + index + ', this.value)" style="width:64px; padding:3px 6px; font-size:12px; margin:0 3px;">件/名 × <input type="number" class="spot-item-unit" min="0" step="1" value="' + item.unit + '" title="単価（税抜）を修正できます" onchange="updateSpotItemUnit(' + index + ', this.value)" style="width:96px; padding:3px 6px; font-size:12px; margin:0 3px;' + (item.customUnit != null ? ' background:#FFF6DB; border-color:#E0B341;' : '') + '">円' + (item.customUnit != null ? '<span style="font-size:11px; color:#8A5A00; margin-left:6px;">（単価修正済・標準 ' + getSpotUnit(item.procedure, item.type).toLocaleString() + '円）</span>' : '') + '</div></td>' +
       '<td class="amount">' + formatYen(item.amount) + '</td><td><button class="btn" style="background:#D64545;color:white;padding:5px 8px;font-size:11px;" onclick="removeSpotItem(' + index + ')">削除</button></td></tr>';
   }).join('');
   const summary = summarizeSpotItems();
@@ -1753,6 +1764,21 @@ function updateSpotItemQty(index, value) {
     const qtyInput = document.querySelector('.spot-procedure-qty[data-index="' + procedureIndex + '"]');
     if (qtyInput) qtyInput.value = String(qty);
   }
+  summarizeSpotItems();
+  renderSpotItems();
+}
+// 明細の単価を手修正する。料金表の手続きは標準単価と同額にした場合は修正なし扱いに戻す。
+// 手入力明細は単価をそのまま書き換える。
+function updateSpotItemUnit(index, value) {
+  const item = spotItems[index];
+  if (!item) return;
+  const unit = Math.max(0, parseInt(value) || 0);
+  if (item.checklist) {
+    const baseUnit = getSpotUnit(item.procedure, item.type);
+    item.customUnit = unit === baseUnit ? null : unit;
+  }
+  item.unit = unit;
+  item.amount = item.qty * unit;
   summarizeSpotItems();
   renderSpotItems();
 }
@@ -1842,7 +1868,16 @@ function spotDocumentHtml(kind) {
     '<tr><td colspan="3" class="right">消費税（10%）</td><td class="right">' + r.tax.toLocaleString() + '円</td></tr>' +
     '<tr><td colspan="3" class="right">源泉所得税</td><td class="right">△' + r.withholding.toLocaleString() + '円</td></tr>' +
     '<tr class="total-row"><td colspan="3" class="right bold">合計</td><td class="right bold">' + r.total.toLocaleString() + '円</td></tr></table>' +
-    '<div style="font-size:9pt; color:#555; margin-top:8px;">※表示額は税込です。源泉所得税は報酬額（税抜）を基準に計算しています。</div>';
+    '<div style="font-size:9pt; color:#555; margin-top:8px;">※表示額は税込です。源泉所得税は報酬額（税抜）を基準に計算しています。</div>' +
+    spotEstimateNoteHtml(kind);
+}
+// スポット見積書のみ末尾に備考を表示する（請求書・領収書には出さない。未入力なら非表示）。
+function spotEstimateNoteHtml(kind) {
+  if (kind !== 'estimate') return '';
+  const el = document.getElementById('spotEstimateNote');
+  const note = ((el && el.value) || '').trim();
+  if (!note) return '';
+  return '<div class="section-note">［備考］</div><p>' + escapeHtml(note).replace(/\r?\n/g, '<br>') + '</p>';
 }
 // スポット帳票はボタン押下で直接出力する（2026-09-28、出力前の未入力確認ダイアログを廃止）。
 // 明細が1件も無い場合のみspotDocumentHtml()側で案内して出力しない。
