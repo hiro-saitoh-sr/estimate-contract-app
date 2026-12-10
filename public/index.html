@@ -233,11 +233,11 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: #2E4057
     <label class="checkbox-item"><input type="checkbox" id="ostWeb" onchange="calc()"> オフィスST Web給与明細 50円/名</label>
     <label class="checkbox-item"><input type="checkbox" id="ostKintai" onchange="calc()"> オフィスST 勤怠 300円/名</label>
     <label class="checkbox-item"><input type="checkbox" id="ostTalent" onchange="calc()"> オフィスST タレントマネジメント 500円/名</label>
-    <label class="checkbox-item"><input type="checkbox" id="ostSupport" onchange="calc()"> オフィスST 操作問い合わせ 5,000円/社</label>
     <label class="checkbox-item"><input type="checkbox" id="ostPaidLeave" onchange="calc()"> オフィスST 有給休暇 100円/名</label>
     <label class="checkbox-item"><input type="checkbox" id="ostYearEnd" onchange="calc()"> オフィスST 年末調整（年額）500円/名</label>
     <label class="checkbox-item"><input type="checkbox" id="yearEndDial" onchange="calc()"> オフィスST 年末調整 従業員専用ダイヤル（年額）100円/名</label>
     <label class="checkbox-item"><input type="checkbox" id="ostStressCheck" onchange="calc()"> オフィスST ストレスチェック（年額）400円/名</label>
+    <label class="checkbox-item"><input type="checkbox" id="ostSupport" onchange="calc()"> オフィスST 操作問い合わせ 5,000円/社</label>
   </div>
 </div>
 
@@ -664,11 +664,11 @@ function calc() {
     {id: 'ostWeb',       label: 'オフィスST Web給与明細', price: 50, unit: 'payroll'},
     {id: 'ostKintai',    label: 'オフィスST 勤怠', price: 300, unit: 'payroll'},
     {id: 'ostTalent',    label: 'オフィスST タレントマネジメント', price: 500, unit: 'employee'},
-    {id: 'ostSupport',   label: 'オフィスST 操作問い合わせ', price: 5000, unit: 'company'},
     {id: 'ostPaidLeave', label: 'オフィスST 有給休暇', price: 100, unit: 'employee'},
     {id: 'ostYearEnd',   label: 'オフィスST 年末調整（年額）', price: 500, unit: 'employee'},
     {id: 'yearEndDial',  label: 'オフィスST 年末調整 従業員専用ダイヤル（年額）', price: 100, unit: 'employee'},
     {id: 'ostStressCheck', label: 'オフィスST ストレスチェック（年額）', price: 400, unit: 'employee'},
+    {id: 'ostSupport',   label: 'オフィスST 操作問い合わせ', price: 5000, unit: 'company'},
   ];
   ostItems.forEach(o => {
     const elem = document.getElementById(o.id);
@@ -1371,11 +1371,11 @@ function monthlyFeeTableHtml(aBaseLabel, includeABaseNote) {
     ['オフィスST Web給与明細','50円/名'],
     ['オフィスST 勤怠','300円/名'],
     ['オフィスST タレントマネジメント','500円/名'],
-    ['オフィスST 操作問い合わせ','5,000円/社'],
     ['オフィスST 有給休暇','100円/名'],
     ['オフィスST 年末調整（年額）','500円/名'],
     ['オフィスST 年末調整 従業員専用ダイヤル（年額）','100円/名'],
     ['オフィスST ストレスチェック（年額）','400円/名'],
+    ['オフィスST 操作問い合わせ','5,000円/社'],
   ].map(r => '<tr><td>' + r[0] + '</td><td class="right">' + r[1] + '</td></tr>').join('');
   return '<div class="title">月 次 報 酬 一 覧</div>' +
     '<div style="text-align:right; margin-bottom:12px;">社会保険労務士齊藤事務所<br>' + feeTableAsOfDateText() + '</div>' +
