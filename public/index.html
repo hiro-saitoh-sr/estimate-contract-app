@@ -185,7 +185,7 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: #2E4057
     <div class="form-row single">
       <div>
         <label>労務サポート基本料（税抜）</label>
-        <input type="number" id="serviceABaseAmount" min="0" step="1000" value="15000" onchange="calc()">
+        <input type="number" id="serviceABaseAmount" min="0" step="1000" value="20000" onchange="calc()">
       </div>
     </div>
   </div>
@@ -1475,9 +1475,9 @@ function feeTableSectionHtml(aBaseLabel, includeABaseNote) {
 }
 function printFeeTable() {
   // 単体出力は1ページの余白も専用（2ページ以内に収めるため）
-  // 単体の料金表は入力値と連動させず、固定表記「15,000円〜」を表示し、基本料に関する注釈を追加する
+  // 単体の料金表は入力値と連動させず、固定表記「20,000円〜」を表示し、基本料に関する注釈を追加する
   const feeTablePageStyle = `<style>@page { size: A4; margin: 12mm 12mm !important; }</style>`;
-  printHTML(feeTablePageStyle + feeTableSectionStyle() + feeTableSectionHtml('15,000円〜', true), buildPrintTitle('手続き料金表', '', false));
+  printHTML(feeTablePageStyle + feeTableSectionStyle() + feeTableSectionHtml('20,000円〜', true), buildPrintTitle('手続き料金表', '', false));
 }
 
 // ========== セット出力 ==========
@@ -1509,7 +1509,7 @@ function printConfirmationSet() {
     ));
   }
   if (want('confirmDocFeeTable')) {
-    const setABaseLabel = r.hasA ? (r.aBase.toLocaleString() + '円') : '15,000円〜';
+    const setABaseLabel = r.hasA ? (r.aBase.toLocaleString() + '円') : '20,000円〜';
     parts.push(feeTableSectionStyle() + feeTableSectionHtml(setABaseLabel));
   }
   const pageBreak = '<div class="page-break"></div>';
@@ -1524,7 +1524,7 @@ function printSigningSet() {
   const contractHtml = contractContentHtml(r);
   if (!contractHtml) { alert('契約書を生成できる契約内容を選択してください'); return; }
   const pageBreak = '<div class="page-break"></div>';
-  const setABaseLabel = r.hasA ? (r.aBase.toLocaleString() + '円') : '15,000円〜';
+  const setABaseLabel = r.hasA ? (r.aBase.toLocaleString() + '円') : '20,000円〜';
   const html = contractHtml + pageBreak +
     detailContentHtml(r) + pageBreak +
     feeTableSectionStyle() + feeTableSectionHtml(setABaseLabel);
