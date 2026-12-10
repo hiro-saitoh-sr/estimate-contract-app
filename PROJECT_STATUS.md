@@ -111,7 +111,7 @@
 
 - 最終更新AI: Claude Code
 - 最終更新日時: 2026-12-10（日本時間）
-- 変更内容: システム利用サービスを修正。①入力画面の説明文「元Excelの月次サービス一覧にある任意項目です。…（複数選択可）。」を削除。②「オフィスST 勤怠（B契約あり）250円/名」（`ostWebKintaiSet`）を入力画面・`calc()`内`ostItems`・`monthlyFeeTableHtml()`内`officeRows`から削除し、「オフィスST 勤怠（B契約なし）300円/名」（`ostKintai`）の名称を「オフィスST 勤怠」に変更。③「オフィスST 給与（A契約あり）」（`ostKyuyo`）を300円/名→200円/名に変更（入力画面・`ostItems`・`officeRows`）。見積書・料金明細は`calcResult.items`経由、月次報酬一覧（単体・確認用・締結用）は`monthlyFeeTableHtml()`経由で反映。「オフィスST 給与（A契約なし）」400円/名・「オフィスST 労務（A契約あり）」300円/名・料金計算ロジックは無変更。料金表は1行減るのみでページ数増加なし。埋め込みスクリプトの構文チェック済み。ログイン後の実機確認は未実施。
+- 変更内容: システム利用サービスを修正。①入力画面の説明文「元Excelの月次サービス一覧にある任意項目です。…（複数選択可）。」を削除。②「オフィスST 勤怠（B契約あり）250円/名」（`ostWebKintaiSet`）を入力画面・`calc()`内`ostItems`・`monthlyFeeTableHtml()`内`officeRows`から削除し、「オフィスST 勤怠（B契約なし）300円/名」（`ostKintai`）の名称を「オフィスST 勤怠」に変更。③「オフィスST 給与（A契約あり）」（`ostKyuyo`）を300円/名→200円/名に変更（入力画面・`ostItems`・`officeRows`）。見積書・料金明細は`calcResult.items`経由、月次報酬一覧（単体・確認用・締結用）は`monthlyFeeTableHtml()`経由で反映。「オフィスST 給与（A契約なし）」400円/名・「オフィスST 労務（A契約あり）」300円/名・料金計算ロジックは無変更。料金表は1行減るのみでページ数増加なし。埋め込みスクリプトの構文チェック済み。コミット`027efe6`をpush、Firebase Hosting（`saitoh-sr-estimate-contract`）へデプロイ完了（`firebase deploy --only hosting:estimateContract --project task-app-493716`、公開ページで説明文・勤怠（B契約あり）・旧表記が消え、給与（A契約あり）200円/名・「オフィスST 勤怠」300円/名になっていることを確認）。ログイン後の実機確認は未実施。
 
 ### 過去の更新
 
