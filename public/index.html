@@ -1360,6 +1360,10 @@ function rateRowsHtml(rates) {
     return '<tr><td>' + range + '</td><td class="right">' + r.price.toLocaleString() + '円/名</td></tr>';
   }).join('');
 }
+// 月次報酬一覧・システム関連料金の表の列幅（1列目と2列目の間の縦線を全表でそろえる。1列目の比率は全表で同じ値にする）
+const FEE_GRID_FIRST_COL = 60;
+const FEE_GRID_COLS2 = '<colgroup><col style="width:' + FEE_GRID_FIRST_COL + '%"><col style="width:' + (100 - FEE_GRID_FIRST_COL) + '%"></colgroup>';
+const FEE_GRID_COLS3 = '<colgroup><col style="width:' + FEE_GRID_FIRST_COL + '%"><col style="width:' + (100 - FEE_GRID_FIRST_COL) / 2 + '%"><col style="width:' + (100 - FEE_GRID_FIRST_COL) / 2 + '%"></colgroup>';
 function monthlyFeeTableHtml(aBaseLabel, includeABaseNote) {
   const officeRows = [
     ['オフィスST マイナンバープラス（お客様でご入力）','100円/名'],
@@ -1380,21 +1384,21 @@ function monthlyFeeTableHtml(aBaseLabel, includeABaseNote) {
   return '<div class="title">月 次 報 酬 一 覧</div>' +
     '<div style="text-align:right; margin-bottom:12px;">社会保険労務士齊藤事務所<br>' + feeTableAsOfDateText() + '</div>' +
     '<h2 style="font-size:13pt; margin:14px 0 8px; color:#2E4057; border-bottom:1px solid #2E4057; padding-bottom:4px;">A. 労務サポート</h2>' +
-    '<table><tr style="background:#2E4057;color:white;"><th>項目</th><th class="right">月額報酬（税抜）</th></tr>' +
+    '<table class="fee-grid">' + FEE_GRID_COLS2 + '<tr style="background:#2E4057;color:white;"><th>項目</th><th class="right">月額報酬（税抜）</th></tr>' +
     '<tr><td>基本料</td><td class="right">' + aBaseLabel + '</td></tr></table>' +
-    '<table style="margin-top:8px;"><tr style="background:#566573;color:white;"><th>従業員数</th><th class="right">従業員単価（段階計算）</th></tr>' + rateRowsHtml(ROMU_RATES) + '</table>' +
+    '<table class="fee-grid" style="margin-top:8px;">' + FEE_GRID_COLS2 + '<tr style="background:#566573;color:white;"><th>従業員数</th><th class="right">従業員単価（段階計算）</th></tr>' + rateRowsHtml(ROMU_RATES) + '</table>' +
     '<h2 style="font-size:13pt; margin:14px 0 8px; color:#2E4057; border-bottom:1px solid #2E4057; padding-bottom:4px;">B. 給与計算サポート</h2>' +
-    '<table><tr style="background:#566573;color:white;"><th>給与計算人数</th><th class="right">人数単価（段階計算）</th></tr>' + rateRowsHtml(KYUYO_RATES) + '</table>' +
+    '<table class="fee-grid">' + FEE_GRID_COLS2 + '<tr style="background:#566573;color:white;"><th>給与計算人数</th><th class="right">人数単価（段階計算）</th></tr>' + rateRowsHtml(KYUYO_RATES) + '</table>' +
     '<h2 style="font-size:13pt; margin:14px 0 8px; color:#2E4057; border-bottom:1px solid #2E4057; padding-bottom:4px;">C. 処遇改善加算サポート</h2>' +
-    '<table><tr style="background:#2E4057;color:white;"><th>項目</th><th class="right">月額報酬（税抜）</th></tr>' +
+    '<table class="fee-grid">' + FEE_GRID_COLS2 + '<tr style="background:#2E4057;color:white;"><th>項目</th><th class="right">月額報酬（税抜）</th></tr>' +
     '<tr><td>基本料（A契約あり）</td><td class="right">5,000円</td></tr>' +
     '<tr><td>基本料（A契約なし）</td><td class="right">15,000円</td></tr>' +
     '<tr><td>集計・根拠資料作成料</td><td class="right">10,000円</td></tr></table>' +
-    '<table style="margin-top:8px;"><tr style="background:#566573;color:white;"><th>区分</th><th class="right">従業員単価</th></tr>' +
+    '<table class="fee-grid" style="margin-top:8px;">' + FEE_GRID_COLS2 + '<tr style="background:#566573;color:white;"><th>区分</th><th class="right">人数単価（一律）</th></tr>' +
     '<tr><td>給与計算委託あり</td><td class="right">50円/名</td></tr>' +
     '<tr><td>相談のみ</td><td class="right">100円/名</td></tr></table>' +
-    '<table style="margin-top:8px;"><tr style="background:#566573;color:white;"><th>処遇改善対象人数</th><th class="right">人数単価（段階計算）</th></tr>' + rateRowsHtml(SHOGUU_RATES) + '</table>' +
-    '<div style="margin-top:12px; font-size:9pt; color:#555;">※従業員単価は段階計算です。例：21名の場合、1～20名単価と21名以降の単価を組み合わせて計算します。<br>※表示額は税抜きです。消費税が別途かかります。源泉所得税は報酬額（税抜）を基準に計算します。' +
+    '<table class="fee-grid" style="margin-top:8px;">' + FEE_GRID_COLS2 + '<tr style="background:#566573;color:white;"><th>処遇改善対象人数</th><th class="right">人数単価（段階計算）</th></tr>' + rateRowsHtml(SHOGUU_RATES) + '</table>' +
+    '<div style="margin-top:12px; font-size:9pt; color:#555;">※従業員単価は段階計算です。例：21名の場合、1～20名単価と21名以降の単価を組み合わせて計算します。<br>※処遇改善対象人数単価は、段階計算（通常）、給与計算委託あり（一律）、相談のみ（一律）のいずれかを適用します。<br>※表示額は税抜きです。消費税が別途かかります。源泉所得税は報酬額（税抜）を基準に計算します。' +
     (includeABaseNote ? '<br>※労務サポート基本料は業務内容・契約内容により異なります。詳細はお見積書をご確認ください。' : '') +
     '<br>※給与計算ソフトについてはご希望に応じてご相談ください。' +
     '</div>' +
@@ -1402,13 +1406,13 @@ function monthlyFeeTableHtml(aBaseLabel, includeABaseNote) {
     '<div class="page-break"></div>' +
     '<div class="title">シ ス テ ム 関 連 料 金</div>' +
     '<div style="text-align:right; margin-bottom:12px;">社会保険労務士齊藤事務所<br>' + feeTableAsOfDateText() + '</div>' +
-    '<table><tr style="background:#2E4057;color:white;"><th>項目</th><th class="right">月額・年額報酬（税抜）</th></tr>' + officeRows + '</table>' +
+    '<table class="fee-grid">' + FEE_GRID_COLS2 + '<tr style="background:#2E4057;color:white;"><th>項目</th><th class="right">月額・年額報酬（税抜）</th></tr>' + officeRows + '</table>' +
     '<div style="margin-top:12px; font-size:9pt; color:#555;">※オフィスステーションの操作に関するお問い合わせは、コールセンターをご利用ください（当事務所経由でご契約の場合は無料）。当事務所でのお問い合わせ対応をご希望の場合は、別途月額5,000円/社となります。' +
     '</div>' +
     // 導入サポート（オフィスステーション導入時の単発費用、税抜表示）。計算用の値はスポット手続きの PROCEDURE_FEES と同じ
     '<h2 style="font-size:13pt; margin:14px 0 8px; color:#2E4057; border-bottom:1px solid #2E4057; padding-bottom:4px;">導入サポート</h2>' +
     '<div style="font-size:9pt; color:#555;">金額はすべて税抜です</div>' +
-    '<table><tr style="background:#2E4057;color:white;"><th>サービス</th><th class="right">労務サポート契約あり</th><th class="right">労務サポート契約なし</th></tr>' +
+    '<table class="fee-grid">' + FEE_GRID_COLS3 + '<tr style="background:#2E4057;color:white;"><th>サービス</th><th class="right">労務サポート契約あり</th><th class="right">労務サポート契約なし</th></tr>' +
     '<tr><td>オフィスステーション労務導入サポート</td><td class="right">50,000円</td><td class="right">100,000円</td></tr>' +
     '<tr><td>オフィスステーション勤怠導入サポート</td><td class="right">300,000円</td><td class="right">600,000円</td></tr>' +
     '<tr><td>オフィスステーション給与導入サポート</td><td class="right">400,000円</td><td class="right">800,000円</td></tr></table>' +
@@ -1478,6 +1482,7 @@ function feeTableSectionStyle() {
       .fee-table-section .title { font-size: 16pt !important; margin: 0 0 6px !important; }
       .fee-table-section .title + div { margin-bottom: 6px !important; }
       .fee-table-section h2 { font-size: 11pt !important; margin: 6px 0 3px !important; padding-bottom: 3px; }
+      .fee-table-section table.fee-grid { table-layout: fixed; width: 100%; }
     </style>
   `;
 }
