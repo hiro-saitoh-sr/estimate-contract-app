@@ -267,7 +267,7 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: #2E4057
     <label class="checkbox-item"><input type="checkbox" id="confirmDocEstimate" checked> お見積書</label>
     <label class="checkbox-item"><input type="checkbox" id="confirmDocDetail" checked> 料金計算明細</label>
     <label class="checkbox-item" id="confirmDocContractLabel"><input type="checkbox" id="confirmDocContract" checked> 業務委託契約書（案）</label>
-    <label class="checkbox-item"><input type="checkbox" id="confirmDocFeeTable" checked> 料金表（月次報酬一覧・手続き料金表）</label>
+    <label class="checkbox-item"><input type="checkbox" id="confirmDocFeeTable" checked> 料金表（月次報酬一覧・システム関連料金・手続き料金表）</label>
   </div>
   <div class="btn-group">
     <button class="btn btn-primary" onclick="printConfirmationSet()">📋 確認用出力</button>
@@ -1192,7 +1192,7 @@ function getContract1(r, toW) {
     cancellationHtml(5),
     '<div class="page-break"></div>',
     '<div class="section">6．報酬額 ※表示額は税抜きです。</div>',
-    '<table><tr><td>労務サポート契約基本料</td><td class="right">月額 ' + r.aBase.toLocaleString() + '円</td></tr><tr><td>従業員数（月次サービス一覧A参照）' + emp + '名</td><td class="right">月額 ' + empPrice.toLocaleString() + '円</td></tr><tr class="total-row"><td class="bold">合計</td><td class="right bold">月額 ' + totalA.toLocaleString() + '円</td></tr></table>',
+    '<table><tr><td>労務サポート契約基本料</td><td class="right">月額 ' + r.aBase.toLocaleString() + '円</td></tr><tr><td>従業員数（月次報酬一覧A参照）' + emp + '名</td><td class="right">月額 ' + empPrice.toLocaleString() + '円</td></tr><tr class="total-row"><td class="bold">合計</td><td class="right bold">月額 ' + totalA.toLocaleString() + '円</td></tr></table>',
     '<p style="font-size:9pt; margin-top:6px;">※対象従業員数は労働保険年度更新、算定基礎届の対象人数に基づき、毎年８月１日から７月３１日まで適用となります。</p>',
     contractDiscountHtml(r, totalA),
     contractNoteHtml(r),
@@ -1220,10 +1220,10 @@ function getContract2(r, toW) {
     '<div class="page-break"></div>',
     '<div class="section">7．報酬額 ※表示額は税抜きです。</div>',
     '<p><strong>【労務サポート契約の報酬額】</strong></p>',
-    '<table><tr><td>労務サポート契約基本料</td><td class="right">月額 ' + r.aBase.toLocaleString() + '円</td></tr><tr><td>従業員数（月次サービス一覧A参照）' + emp + '名</td><td class="right">月額 ' + empPriceA.toLocaleString() + '円</td></tr><tr class="total-row"><td class="bold">合計</td><td class="right bold">月額 ' + totalA.toLocaleString() + '円</td></tr></table>',
+    '<table><tr><td>労務サポート契約基本料</td><td class="right">月額 ' + r.aBase.toLocaleString() + '円</td></tr><tr><td>従業員数（月次報酬一覧A参照）' + emp + '名</td><td class="right">月額 ' + empPriceA.toLocaleString() + '円</td></tr><tr class="total-row"><td class="bold">合計</td><td class="right bold">月額 ' + totalA.toLocaleString() + '円</td></tr></table>',
     '<p style="font-size:9pt; margin-top:6px;">※対象従業員数は労働保険年度更新、算定基礎届の対象人数に基づき、毎年８月１日から７月３１日まで適用となります。</p>',
     '<p style="margin-top:12px;"><strong>【給与計算サポート契約の報酬額】</strong></p>',
-    '<table><tr class="total-row"><td class="bold">給与計算人数（月次サービス一覧B参照）' + payroll + '名</td><td class="right bold">月額 ' + empPriceB.toLocaleString() + '円</td></tr></table>',
+    '<table><tr class="total-row"><td class="bold">給与計算人数（月次報酬一覧B参照）' + payroll + '名</td><td class="right bold">月額 ' + empPriceB.toLocaleString() + '円</td></tr></table>',
     '<p style="font-size:9pt; margin-top:6px;">※給与計算を行った人数により報酬額を決定いたしますので、従業員の入退職により変動します。</p>',
     contractDiscountHtml(r, totalA + empPriceB),
     contractNoteHtml(r),
@@ -1249,7 +1249,7 @@ function getContract3(r, toW) {
     cancellationHtml(5),
     '<div class="page-break"></div>',
     '<div class="section">6．報酬額 ※表示額は税抜きです。</div>',
-    '<table><tr><td>処遇改善加算サポート基本料（Aの契約なし）</td><td class="right">月額 15,000円</td></tr><tr><td>計画書、報告書作成に要する集計及び根拠資料の作成</td><td class="right">月額 10,000円</td></tr><tr><td>処遇改善対象人数（月次サービス一覧C参照）' + emp + '名（' + rateLabel + '）</td><td class="right">月額 ' + empPrice.toLocaleString() + '円</td></tr><tr class="total-row"><td class="bold">合計</td><td class="right bold">月額 ' + (cBase1 + cBase2 + empPrice).toLocaleString() + '円</td></tr></table>',
+    '<table><tr><td>処遇改善加算サポート基本料（Aの契約なし）</td><td class="right">月額 15,000円</td></tr><tr><td>計画書、報告書作成に要する集計及び根拠資料の作成</td><td class="right">月額 10,000円</td></tr><tr><td>処遇改善対象人数（月次報酬一覧C参照）' + emp + '名（' + rateLabel + '）</td><td class="right">月額 ' + empPrice.toLocaleString() + '円</td></tr><tr class="total-row"><td class="bold">合計</td><td class="right bold">月額 ' + (cBase1 + cBase2 + empPrice).toLocaleString() + '円</td></tr></table>',
     '<p style="font-size:9pt; margin-top:6px;">※対象従業員数は実績報告時の集計人数により決定し、毎年８月１日から７月３１日まで適用となります。</p>',
     contractDiscountHtml(r, cBase1 + cBase2 + empPrice),
     contractNoteHtml(r),
@@ -1279,10 +1279,10 @@ function getContract4(r, toW) {
     '<div class="page-break"></div>',
     '<div class="section">7．報酬額 ※表示額は税抜きです。</div>',
     '<p><strong>【労務サポート契約の報酬額】</strong></p>',
-    '<table><tr><td>労務サポート契約基本料</td><td class="right">月額 ' + r.aBase.toLocaleString() + '円</td></tr><tr><td>従業員数（月次サービス一覧A参照）' + emp + '名</td><td class="right">月額 ' + empPriceA.toLocaleString() + '円</td></tr><tr class="total-row"><td class="bold">合計</td><td class="right bold">月額 ' + totalA.toLocaleString() + '円</td></tr></table>',
+    '<table><tr><td>労務サポート契約基本料</td><td class="right">月額 ' + r.aBase.toLocaleString() + '円</td></tr><tr><td>従業員数（月次報酬一覧A参照）' + emp + '名</td><td class="right">月額 ' + empPriceA.toLocaleString() + '円</td></tr><tr class="total-row"><td class="bold">合計</td><td class="right bold">月額 ' + totalA.toLocaleString() + '円</td></tr></table>',
     '<p style="font-size:9pt; margin-top:6px;">※対象従業員数は労働保険年度更新、算定基礎届の対象人数に基づき、毎年８月１日から７月３１日まで適用となります。</p>',
     '<p style="margin-top:12px;"><strong>【処遇改善加算サポート契約の報酬額】</strong></p>',
-    '<table><tr><td>処遇改善加算サポート基本料(2-(1)の業務)</td><td class="right">月額 5,000円</td></tr><tr><td>計画書、報告書作成に要する集計及び根拠資料の作成(2-(2)～(6)の業務)</td><td class="right">月額 10,000円</td></tr><tr><td>処遇改善対象人数（月次サービス一覧C参照）' + empC + '名（' + rateLabelC + '）</td><td class="right">月額 ' + empPriceC.toLocaleString() + '円</td></tr><tr class="total-row"><td class="bold">合計</td><td class="right bold">月額 ' + totalC.toLocaleString() + '円</td></tr></table>',
+    '<table><tr><td>処遇改善加算サポート基本料(2-(1)の業務)</td><td class="right">月額 5,000円</td></tr><tr><td>計画書、報告書作成に要する集計及び根拠資料の作成(2-(2)～(6)の業務)</td><td class="right">月額 10,000円</td></tr><tr><td>処遇改善対象人数（月次報酬一覧C参照）' + empC + '名（' + rateLabelC + '）</td><td class="right">月額 ' + empPriceC.toLocaleString() + '円</td></tr><tr class="total-row"><td class="bold">合計</td><td class="right bold">月額 ' + totalC.toLocaleString() + '円</td></tr></table>',
     '<p style="font-size:9pt; margin-top:6px;">※対象従業員数は実績報告時の集計人数により決定し、毎年８月１日から７月３１日まで適用となります。</p>',
     contractDiscountHtml(r, totalA + totalC),
     contractNoteHtml(r),
@@ -1330,13 +1330,13 @@ function getContract5(r, toW) {
     '<div class="page-break"></div>',
     '<div class="section">8．報酬額 ※表示額は税抜きです。</div>',
     '<p><strong>【労務サポート契約の報酬額】</strong></p>',
-    '<table><tr><td>労務サポート契約基本料</td><td class="right">月額 ' + r.aBase.toLocaleString() + '円</td></tr><tr><td>従業員数（月次サービス一覧A参照）' + emp + '名</td><td class="right">月額 ' + empPriceA.toLocaleString() + '円</td></tr><tr class="total-row"><td class="bold">合計</td><td class="right bold">月額 ' + totalA.toLocaleString() + '円</td></tr></table>',
+    '<table><tr><td>労務サポート契約基本料</td><td class="right">月額 ' + r.aBase.toLocaleString() + '円</td></tr><tr><td>従業員数（月次報酬一覧A参照）' + emp + '名</td><td class="right">月額 ' + empPriceA.toLocaleString() + '円</td></tr><tr class="total-row"><td class="bold">合計</td><td class="right bold">月額 ' + totalA.toLocaleString() + '円</td></tr></table>',
     '<p style="font-size:9pt; margin-top:6px;">※対象従業員数は労働保険年度更新、算定基礎届の対象人数に基づき、毎年８月１日から７月３１日まで適用となります。</p>',
     '<p style="margin-top:12px;"><strong>【給与計算サポート契約の報酬額】</strong></p>',
-    '<table><tr class="total-row"><td class="bold">給与計算人数（月次サービス一覧B参照）' + payroll + '名</td><td class="right bold">月額 ' + empPriceB.toLocaleString() + '円</td></tr></table>',
+    '<table><tr class="total-row"><td class="bold">給与計算人数（月次報酬一覧B参照）' + payroll + '名</td><td class="right bold">月額 ' + empPriceB.toLocaleString() + '円</td></tr></table>',
     '<p style="font-size:9pt; margin-top:6px;">※給与計算を行った人数により報酬額を決定いたしますので、従業員の入退職により変動します。</p>',
     '<p style="margin-top:12px;"><strong>【処遇改善加算サポート契約の報酬額】</strong></p>',
-    '<table><tr><td>処遇改善加算サポート基本料(2-(1)の業務)</td><td class="right">月額 5,000円</td></tr><tr><td>計画書、報告書作成に要する集計及び根拠資料の作成(2-(2)～(6)の業務)</td><td class="right">月額 10,000円</td></tr><tr><td>処遇改善対象人数（月次サービス一覧C参照）' + empC + '名（給与計算委託あり・50円/名）</td><td class="right">月額 ' + empPriceC.toLocaleString() + '円</td></tr><tr class="total-row"><td class="bold">合計</td><td class="right bold">月額 ' + totalC.toLocaleString() + '円</td></tr></table>',
+    '<table><tr><td>処遇改善加算サポート基本料(2-(1)の業務)</td><td class="right">月額 5,000円</td></tr><tr><td>計画書、報告書作成に要する集計及び根拠資料の作成(2-(2)～(6)の業務)</td><td class="right">月額 10,000円</td></tr><tr><td>処遇改善対象人数（月次報酬一覧C参照）' + empC + '名（給与計算委託あり・50円/名）</td><td class="right">月額 ' + empPriceC.toLocaleString() + '円</td></tr><tr class="total-row"><td class="bold">合計</td><td class="right bold">月額 ' + totalC.toLocaleString() + '円</td></tr></table>',
     '<p style="font-size:9pt; margin-top:6px;">※対象従業員数は実績報告時の集計人数により決定し、毎年８月１日から７月３１日まで適用となります。</p>',
     contractDiscountHtml(r, totalA + empPriceB + totalC),
     contractNoteHtml(r),
@@ -1347,7 +1347,7 @@ function getContract5(r, toW) {
 }
 
 // ========== 手続き料金表 ==========
-// 料金表（月次報酬一覧・手続き料金表）の右上に表示する出力日（例：2026年10月12日現在）
+// 料金表（月次報酬一覧・システム関連料金・手続き料金表）の右上に表示する出力日（例：2026年10月12日現在）
 function feeTableAsOfDateText() {
   const d = new Date();
   return d.getFullYear() + '年' + (d.getMonth() + 1) + '月' + d.getDate() + '日現在';
@@ -1394,13 +1394,16 @@ function monthlyFeeTableHtml(aBaseLabel, includeABaseNote) {
     '<tr><td>給与計算委託あり</td><td class="right">50円/名</td></tr>' +
     '<tr><td>相談のみ</td><td class="right">100円/名</td></tr></table>' +
     '<table style="margin-top:8px;"><tr style="background:#566573;color:white;"><th>処遇改善対象人数</th><th class="right">人数単価（段階計算）</th></tr>' + rateRowsHtml(SHOGUU_RATES) + '</table>' +
-    '<div class="page-break"></div>' +
-    '<h2 style="font-size:13pt; margin:14px 0 8px; color:#2E4057; border-bottom:1px solid #2E4057; padding-bottom:4px;">システム関連料金</h2>' +
-    '<table><tr style="background:#2E4057;color:white;"><th>項目</th><th class="right">月額・年額報酬（税抜）</th></tr>' + officeRows + '</table>' +
     '<div style="margin-top:12px; font-size:9pt; color:#555;">※従業員単価は段階計算です。例：21名の場合、1～20名単価と21名以降の単価を組み合わせて計算します。<br>※表示額は税抜きです。消費税が別途かかります。源泉所得税は報酬額（税抜）を基準に計算します。' +
     (includeABaseNote ? '<br>※労務サポート基本料は業務内容・契約内容により異なります。詳細はお見積書をご確認ください。' : '') +
     '<br>※給与計算ソフトについてはご希望に応じてご相談ください。' +
-    '<br>※オフィスステーションの操作に関するお問い合わせは、コールセンターをご利用ください（当事務所経由でご契約の場合は無料）。当事務所でのお問い合わせ対応をご希望の場合は、別途月額5,000円/社となります。' +
+    '</div>' +
+    // ===== システム関連料金（独立した部。必ず新しいページから） =====
+    '<div class="page-break"></div>' +
+    '<div class="title">シ ス テ ム 関 連 料 金</div>' +
+    '<div style="text-align:right; margin-bottom:12px;">社会保険労務士齊藤事務所<br>' + feeTableAsOfDateText() + '</div>' +
+    '<table><tr style="background:#2E4057;color:white;"><th>項目</th><th class="right">月額・年額報酬（税抜）</th></tr>' + officeRows + '</table>' +
+    '<div style="margin-top:12px; font-size:9pt; color:#555;">※オフィスステーションの操作に関するお問い合わせは、コールセンターをご利用ください（当事務所経由でご契約の場合は無料）。当事務所でのお問い合わせ対応をご希望の場合は、別途月額5,000円/社となります。' +
     '</div>' +
     // 導入サポート（オフィスステーション導入時の単発費用、税抜表示）。計算用の値はスポット手続きの PROCEDURE_FEES と同じ
     '<h2 style="font-size:13pt; margin:14px 0 8px; color:#2E4057; border-bottom:1px solid #2E4057; padding-bottom:4px;">導入サポート</h2>' +
@@ -1465,15 +1468,16 @@ function feeTableBodyHtml(aBaseLabel, includeABaseNote) {
     '<table><tr style="background:#2E4057;color:white;"><th>関係法令</th><th>手続き名</th><th class="right">継続契約あり</th><th class="right">スポット価格</th></tr>' + body + '</table>' +
     '<div style="margin-top:12px; font-size:9pt; color:#555;">※表示額は税抜きです。消費税が別途かかります。<br>※継続契約ありは月次顧問契約（労務サポート契約）をご締結のお客様への価格です。<br>※人数が多い場合は1名あたりの加算料金が適用される場合があります。詳しくはお問い合わせください。<br>※一覧にない手続きについても対応できる場合がございます。お気軽にご相談ください。<br>※料金は案件の難易度・複雑さにより別途お見積りとなる場合があります。<br>社会保険労務士齊藤事務所　TEL：03-6325-1208</div>';
 }
-// 月次報酬一覧・手続き料金表専用：単体出力・セット出力の両方で共通のスタイルを適用する
+// 料金表（月次報酬一覧・システム関連料金・手続き料金表）専用：単体出力・セット出力の両方で共通のスタイルを適用する
 function feeTableSectionStyle() {
   return `
     <style>
       .fee-table-section { font-size: 9pt !important; line-height: 1.45 !important; }
-      .fee-table-section table { margin: 4px 0 8px !important; }
-      .fee-table-section th, .fee-table-section td { padding: 4px 7px !important; }
-      .fee-table-section .title { font-size: 16pt !important; margin: 0 0 10px !important; }
-      .fee-table-section h2 { font-size: 11pt !important; margin: 8px 0 4px !important; padding-bottom: 3px; }
+      .fee-table-section table { margin: 3px 0 5px !important; }
+      .fee-table-section th, .fee-table-section td { padding: 3px 7px !important; }
+      .fee-table-section .title { font-size: 16pt !important; margin: 0 0 6px !important; }
+      .fee-table-section .title + div { margin-bottom: 6px !important; }
+      .fee-table-section h2 { font-size: 11pt !important; margin: 6px 0 3px !important; padding-bottom: 3px; }
     </style>
   `;
 }
@@ -1484,7 +1488,7 @@ function printFeeTable() {
   // 単体出力は1ページの余白も専用（2ページ以内に収めるため）
   // 単体の料金表は入力値と連動させず、固定表記「20,000円〜」を表示し、基本料に関する注釈を追加する
   const feeTablePageStyle = `<style>@page { size: A4; margin: 12mm 12mm !important; }</style>`;
-  printHTML(feeTablePageStyle + feeTableSectionStyle() + feeTableSectionHtml('20,000円〜', true), buildPrintTitle('手続き料金表', '', false));
+  printHTML(feeTablePageStyle + feeTableSectionStyle() + feeTableSectionHtml('20,000円〜', true), buildPrintTitle('料金表', '', false));
 }
 
 // ========== セット出力 ==========
