@@ -219,9 +219,9 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: #2E4057
   </div>
 </div>
 
-<!-- システム利用サービス（オフィスST・その他月次利用料） -->
+<!-- システム関連料金（オフィスST・その他月次利用料） -->
 <div class="card">
-  <h2>システム利用サービス</h2>
+  <h2>システム関連料金</h2>
   <div class="notice">金額はすべて税抜です</div>
   <div style="margin-top:12px;" class="checkbox-group">
     <label class="checkbox-item"><input type="checkbox" id="ostMyNumber1" onchange="calc()"> マイナンバープラス（お客様でご入力）100円/名</label>
@@ -882,10 +882,10 @@ function detailBreakdownHtml(r) {
   if (optionItems.length > 0) {
     const optionRows = optionItems.map(item => '<tr><td>' + item.label + '</td><td class="right">' + item.amount.toLocaleString() + '円</td></tr>').join('');
     html += ((r.hasA || r.hasB || r.hasC) ? '<div class="page-break"></div>' : '') +
-      '<table><tr style="background:#566573;color:white;"><th colspan="2">システム利用サービス</th></tr>' +
+      '<table><tr style="background:#566573;color:white;"><th colspan="2">システム関連料金</th></tr>' +
       '<tr style="background:#EEF2F7;"><th>項目</th><th class="right">金額（税抜）</th></tr>' +
       optionRows +
-      '<tr><td class="right bold">システム利用サービス 小計</td><td class="right bold">' + optionItems.reduce((sum, item) => sum + item.amount, 0).toLocaleString() + '円</td></tr></table>';
+      '<tr><td class="right bold">システム関連料金 小計</td><td class="right bold">' + optionItems.reduce((sum, item) => sum + item.amount, 0).toLocaleString() + '円</td></tr></table>';
   }
   return html;
 }
@@ -1395,14 +1395,22 @@ function monthlyFeeTableHtml(aBaseLabel, includeABaseNote) {
     '<tr><td>相談のみ</td><td class="right">100円/名</td></tr></table>' +
     '<table style="margin-top:8px;"><tr style="background:#566573;color:white;"><th>処遇改善対象人数</th><th class="right">人数単価（段階計算）</th></tr>' + rateRowsHtml(SHOGUU_RATES) + '</table>' +
     '<div class="page-break"></div>' +
-    '<h2 style="font-size:13pt; margin:14px 0 8px; color:#2E4057; border-bottom:1px solid #2E4057; padding-bottom:4px;">システム利用サービス</h2>' +
+    '<h2 style="font-size:13pt; margin:14px 0 8px; color:#2E4057; border-bottom:1px solid #2E4057; padding-bottom:4px;">システム関連料金</h2>' +
     '<table><tr style="background:#2E4057;color:white;"><th>項目</th><th class="right">月額・年額報酬（税抜）</th></tr>' + officeRows + '</table>' +
     '<div style="margin-top:12px; font-size:9pt; color:#555;">※従業員単価は段階計算です。例：21名の場合、1～20名単価と21名以降の単価を組み合わせて計算します。<br>※表示額は税抜きです。消費税が別途かかります。源泉所得税は報酬額（税抜）を基準に計算します。' +
     (includeABaseNote ? '<br>※労務サポート基本料は業務内容・契約内容により異なります。詳細はお見積書をご確認ください。' : '') +
     '<br>※給与計算ソフトについてはご希望に応じてご相談ください。' +
     '<br>※オフィスSTへの直接問い合わせは無料です。弊所経由でのサポートは5,000円/社となります。' +
-    '<br>※オフィスステーション労務・給与・勤怠の導入サポートの料金は、手続き料金表をご覧ください。' +
-    '</div>';
+    '</div>' +
+    // 導入サポート（オフィスステーション導入時の単発費用、税抜表示）。計算用の値はスポット手続きの PROCEDURE_FEES と同じ
+    '<h2 style="font-size:13pt; margin:14px 0 8px; color:#2E4057; border-bottom:1px solid #2E4057; padding-bottom:4px;">導入サポート</h2>' +
+    '<div style="font-size:9pt; color:#555;">金額はすべて税抜です</div>' +
+    '<table><tr style="background:#2E4057;color:white;"><th>サービス</th><th class="right">労務サポート契約あり</th><th class="right">労務サポート契約なし</th></tr>' +
+    '<tr><td>オフィスステーション労務導入サポート</td><td class="right">50,000円</td><td class="right">100,000円</td></tr>' +
+    '<tr><td>オフィスステーション勤怠導入サポート</td><td class="right">300,000円</td><td class="right">600,000円</td></tr>' +
+    '<tr><td>オフィスステーション給与導入サポート</td><td class="right">400,000円</td><td class="right">800,000円</td></tr></table>' +
+    '<div style="margin-top:12px; font-size:9pt; color:#555;">※導入後3か月間、担当者が伴走いたします。従業員数がおおむね50人以下の企業様を対象とし、50人を超える場合は、ご相談のうえ個別にご案内します。' +
+    '<br>※勤怠導入サポートは、変形労働時間制の場合は別途お見積りとなります。</div>';
 }
 function feeTableBodyHtml(aBaseLabel, includeABaseNote) {
   const rows = [
@@ -1449,16 +1457,13 @@ function feeTableBodyHtml(aBaseLabel, includeABaseNote) {
     ['その他','処遇改善計画書の作成サポート','１か月分相当額','別途お見積り'],
     ['その他','処遇改善実績報告書の作成サポート','１か月分相当額','非対応'],
     ['その他','処遇改善加算に関する規程','80,000円','160,000円'],
-    ['その他','オフィスステーション労務導入サポート','55,000円（税込）','110,000円（税込）'],
-    ['その他','オフィスステーション勤怠導入サポート','330,000円（税込）','660,000円（税込）'],
-    ['その他','オフィスステーション給与導入サポート','440,000円（税込）','880,000円（税込）'],
   ];
   const body = rows.map(r => '<tr><td>' + r[0] + '</td><td>' + r[1] + '</td><td class="right">' + r[2] + '</td><td class="right">' + r[3] + '</td></tr>').join('');
   return monthlyFeeTableHtml(aBaseLabel, includeABaseNote) + '<div class="page-break"></div>' +
     '<div class="title">手 続 き 料 金 表</div>' +
     '<div style="text-align:right; margin-bottom:12px;">社会保険労務士齊藤事務所<br>' + feeTableAsOfDateText() + '</div>' +
     '<table><tr style="background:#2E4057;color:white;"><th>関係法令</th><th>手続き名</th><th class="right">継続契約あり</th><th class="right">スポット価格</th></tr>' + body + '</table>' +
-    '<div style="margin-top:12px; font-size:9pt; color:#555;">※表示額は税抜きです。消費税が別途かかります。ただし、オフィスステーション労務・給与・勤怠導入サポートは税込表示です。<br>※継続契約ありは月次顧問契約（労務サポート契約）をご締結のお客様への価格です。<br>※人数が多い場合は1名あたりの加算料金が適用される場合があります。詳しくはお問い合わせください。<br>※一覧にない手続きについても対応できる場合がございます。お気軽にご相談ください。<br>※料金は案件の難易度・複雑さにより別途お見積りとなる場合があります。<br>※オフィスステーション導入サポートは、導入後3か月間、担当者が伴走いたします。従業員数がおおむね50人以下の企業様を対象とし、50人を超える場合は、ご相談のうえ個別にご案内します。<br>※勤怠導入サポートは、変形労働時間制の場合は別途お見積りとなります。<br>社会保険労務士齊藤事務所　TEL：03-6325-1208</div>';
+    '<div style="margin-top:12px; font-size:9pt; color:#555;">※表示額は税抜きです。消費税が別途かかります。<br>※継続契約ありは月次顧問契約（労務サポート契約）をご締結のお客様への価格です。<br>※人数が多い場合は1名あたりの加算料金が適用される場合があります。詳しくはお問い合わせください。<br>※一覧にない手続きについても対応できる場合がございます。お気軽にご相談ください。<br>※料金は案件の難易度・複雑さにより別途お見積りとなる場合があります。<br>社会保険労務士齊藤事務所　TEL：03-6325-1208</div>';
 }
 // 月次報酬一覧・手続き料金表専用：単体出力・セット出力の両方で共通のスタイルを適用する
 function feeTableSectionStyle() {
