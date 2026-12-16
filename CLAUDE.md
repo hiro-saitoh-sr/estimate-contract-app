@@ -73,10 +73,17 @@
 
 - 本番URL: https://saitoh-sr-estimate-contract.web.app
 - ホスティング: Firebase Hosting（GitHub Pagesは旧環境）
-- デプロイコマンド: firebase deploy
-- git pushだけでは本番に反映されない。必ずfirebase deployまで実行すること
+- デプロイコマンド: `firebase deploy --only hosting:estimateContract --project task-app-493716`
+- `--only hosting:estimateContract` と `--project task-app-493716` は必ず付ける。同じFirebaseプロジェクトをtask-app・labor-notice-app・portalと共有しているため、対象を指定しない `firebase deploy` は使わない（他アプリへ影響するおそれ）。
+- git pushだけでは本番に反映されない。必ずデプロイまで実行すること
+- デプロイ前にFirebase CLIのログインが必要。認証切れのときは `firebase login --reauth` を実行する（対話操作のためAIは実行できない。利用者が実行する）。
 
 ## ローカル作業場所
 
-- 正本: C:\Users\hiro1\Documents\Codex\2026-06-28\excel-python-streamlit-pc-mvp
-- 新規クローンは作成しない。必ず正本で作業すること
+- 正本はGitHubリポジトリ（https://github.com/hiro-saitoh-sr/estimate-contract-app）の `main` ブランチ上の `public/index.html`。特定のPCのフォルダが正本なのではない。
+- 作業はどのPCでも、そのPCのクローン上で行ってよい。複数のPC（ノートPC・デスクトップPC等）にクローンがあってよい。
+  - 従来の作業フォルダ `C:\Users\hiro1\Documents\Codex\2026-06-28\excel-python-streamlit-pc-mvp` も、クローンの一つとして引き続き使える。
+  - 新しいPCでは、リポジトリをクローンして作業する。クローンが見つからないときも、クローンし直してよい。
+- クローン間で内容が食い違わないよう、作業開始時に `git status`（`main`・クリーン）を確認して `git pull --ff-only` を実行し、終了時に必ず `git push` する。未コミット・未pushの変更を、別のPCのクローンに残したままにしない。
+- Git管理対象外の非公開資料（Word契約書テンプレート・料金表Excel等）は、クローンには含まれない。必要なPCには別途用意する（現時点では移動・削除・リネームしない）。
+- Firebase CLIのログインと `firebase-tools` は、デプロイするPCごとに必要。
