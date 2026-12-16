@@ -3,10 +3,9 @@
 ## 現在の状態
 
 - 正本は `public/index.html`（2026-08-06、Firebase Hosting移行に伴いリポジトリ直下の `index.html` から`git mv`で移動）。
-- `main` ブランチから Firebase Hosting（`task-app-493716`プロジェクトのサイト`saitoh-sr-estimate-contract`、公開URL https://saitoh-sr-estimate-contract.web.app ）へデプロイ済み（2026-08-06）。GitHub Pagesの無効化はまだ（NEXT_ACTION参照）。
-- Google Cloud Console / Firebase Console側のOAuth設定が未実施のため、現時点では公開URLでのGoogleログインは失敗する見込み（NEXT_ACTION参照）。
+- `main` ブランチから Firebase Hosting（`task-app-493716`プロジェクトのサイト`saitoh-sr-estimate-contract`、公開URL https://saitoh-sr-estimate-contract.web.app ）へデプロイ済み（2026-08-06）。旧公開先のGitHub Pagesは無効化済み。
+- Firebase Hosting＋Google認証（Firebase Authentication）が稼働しており、公開URLでGoogleアカウントによるログインができている。ログインを許可するメールアドレスは `public/index.html` 内の `ALLOWED_EMAILS` で管理する（追加・削除は同配列を編集してデプロイ）。
 - HTML/CSS/JavaScriptのみで動作するアプリ（中身は1ファイルのまま）。Firebase Authentication（Googleアカウント、`ALLOWED_EMAILS`ホワイトリスト方式）でログイン必須化。データ保存は行わない（PDF出力のみ、現状維持）。
-- 既存の料金計算・PDF出力ロジック・帳票内容は変更していない（認証機能の追加のみ）。
 - `printFeeTable()`（月次報酬一覧・手続き料金表の印刷/PDF出力）に印刷専用スタイル（`feeTableStyle`）を追加し、2ページ以内に収まるよう調整（2026-08-14）。金額・帳票項目・計算ロジックの変更はなし。
 - 業務委託契約書テンプレート（`getContract1`〜`5`）を改訂（2026-08-14）。条番号の重複・抜けを整理し「報酬の改定」条を新設、【労務サポート契約の確認事項】【処遇改善加算サポート契約の確認事項】に文言を追記。料金計算ロジックは変更なし。
 - 業務委託契約書テンプレート（`getContract1`〜`5`）の署名欄・改ページを修正（2026-08-14）。甲側の署名欄は「代表者」ラベル＋空白の署名スペースがある元の形式に戻し（乙側「代表者　齊藤 広幸」は維持）、各条タイトルが前ページに取り残されないよう`.section`に`break-after: avoid`を追加、「報酬額」条の直前・署名欄の直前に必ず改ページを挿入。料金計算ロジックは変更なし。
@@ -46,9 +45,8 @@
 
 ## Git状態
 
-- 対象ブランチ: `main`
-- 直近コミット: `8463432`（月次オプションにオフィスST給与（B契約あり）を追加・料金表に給与ソフト注釈を追加）
-- 2026-09-07確認時点で `origin/main` と同期済み（ahead 0 / behind 0）、Firebase Hosting（`saitoh-sr-estimate-contract`）へデプロイ完了
+- 対象ブランチ: `main`（正本はGitHubの`main`上の`public/index.html`。複数のPCのクローンで作業してよい）
+- 特定時点のコミット番号・同期状態はここに固定で書かない。各PCで作業開始時に`git status`（`main`・クリーン）を確認して`git pull --ff-only`、終了時に`git push`する。最新のコミットは`git log`で確認する。
 
 ## Git管理方針
 
@@ -92,33 +90,28 @@
 - `public/index.html` に追加した内容:
   - Firebase Auth（compat SDK）+ Google Identity Services（GSI）によるログイン画面（`#loginScreen`）
   - ログイン済みのみ表示する`#appShell`（既存の`.header`・`.container`をそのまま内包、認証バー＋ログアウトボタンを追加）
-  - `ALLOWED_EMAILS = ["hiro@saitoh-sr.com", "kawahara@saitoh-sr.com"]` によるホワイトリストチェック（許可外アカウントは自動サインアウト）
+  - `ALLOWED_EMAILS` によるホワイトリストチェック（許可外アカウントは自動サインアウト）。移行時点では正社員さん2名分を登録（その後の追加は「過去の更新」参照。現在の値は `public/index.html` の `ALLOWED_EMAILS` を確認）
   - task-app / labor-notice-app / portalと同じ共有Firebaseプロジェクト（`task-app-493716`）・共有OAuthクライアントIDを再利用
   - 既存の料金計算・PDF出力ロジック（`calc()`等）・見た目は無変更
 - 新規ファイル: `firebase.json`（`public: "public"`、Hosting target `estimateContract`）、`.firebaserc`（サイト`saitoh-sr-estimate-contract`にマッピング）
 - Firebase Hostingサイト`saitoh-sr-estimate-contract`を作成し、デプロイ完了（2026-08-06、`firebase deploy --only hosting:estimateContract --project task-app-493716`。「found 1 files in public」でindex.html以外は含まれないことを確認）。
 - デプロイ後の確認（2026-08-06実施）: 公開URL直下は200、`outputs/`・`PROJECT_STATUS.md`・`見積契約書作成.html`・`firebase.json`はいずれも404で参照不可。COOPヘッダー（`same-origin-allow-popups`）付与も確認。ページHTML内に`#loginScreen`・`#appShell`・`ALLOWED_EMAILS`の記述があることも確認。
-- GitHub Pages（`hiro-saitoh-sr.github.io/estimate-contract-app`）の無効化はまだ実施していない（`gh` CLI未導入のため、利用者がGitHub Web UIで実施する必要がある）。
+- GitHub Pages（`hiro-saitoh-sr.github.io/estimate-contract-app`）は無効化済み。
 
 ## NEXT_ACTION
 
-- 利用者にGoogle Cloud Console / Firebase Console側の設定（portal導入時と同じ3点）を依頼する:
-  1. OAuthクライアント（`714632380111-...`、共用）の「承認済みのJavaScript生成元」に `https://saitoh-sr-estimate-contract.web.app` を追加
-  2. 共有APIキーのHTTPリファラー許可リストに `https://saitoh-sr-estimate-contract.web.app/*` を追加
-  3. Firebase Authenticationの「承認済みドメイン」に `saitoh-sr-estimate-contract.web.app` を追加
-- 上記未設定の場合、ログイン時に`auth/requests-from-referer-...-are-blocked`等のエラーになる可能性が高い（portalと同じ既知の課題）。上記設定後に実ブラウザでログインを確認する。
-- GitHub Pages（リポジトリ Settings → Pages → Source）を「None」に変更する。
-- 実ブラウザで `hiro@saitoh-sr.com` / `kawahara@saitoh-sr.com` によるログイン、既存の全機能（見積書・契約書5パターン・料金計算明細・手続き料金表・スポット見積書/請求書/領収書のPDF出力）が移行前と同じ挙動であることを確認する。
+- 実ブラウザで既存の全機能（見積書・契約書5パターン・料金計算明細・手続き料金表・スポット見積書/請求書/領収書のPDF出力）が移行前と同じ挙動であることを確認する（公開URLでのGoogleログインは確認済み）。
 - ホワイトリスト外アカウントでのログインが拒否されることを確認する。
 
 ## 最終更新
 
 - 最終更新AI: Claude Code
 - 最終更新日時: 2026-12-16（日本時間）
-- 変更内容: システム関連料金の表の直下の注釈ブロックの先頭（「※オフィスステーションの操作に関するお問い合わせは、コールセンターを…」の上）に「※システム関連料金のうち、従業員数に応じて計算される項目は、その月に登録された従業員数の最大人数で計算するため、月ごとに請求額が変わります。」を追加（利用者指示、単体・確認用・締結用共通の`monthlyFeeTableHtml()`）。書式は既存注釈と同じ（9pt・灰色・同じdiv内で`<br>`区切り）。契約書・見積書・料金計算明細・手続き料金表・導入サポートの表と注釈、金額・項目名・料金計算ロジックは無変更。Edge headlessのハーネス（firebaseをスタブ化）で単体・セット出力相当をPDF化し、どちらも月次報酬一覧1・システム関連料金1・手続き料金表2の計4ページを確認（システム関連料金の内容高さ 710px→745px／本文高さ セット約986px・単体約1032px）。埋め込みスクリプトの構文チェック済み。コミット`1125a9c`をpush、Firebase Hosting（`saitoh-sr-estimate-contract`）へデプロイ完了（`firebase deploy --only hosting:estimateContract --project task-app-493716`、公開ページで追加注釈を確認）。ログイン後の実機確認は未実施。
+- 変更内容: PROJECT_STATUS.mdの古い記載を現状に合わせて整理（利用者指示・承認済み、docsのみ）。①「現在の状態」：「GitHub Pagesの無効化はまだ」→無効化済みに、「OAuth設定が未実施のためGoogleログインは失敗する見込み」→Firebase Hosting＋Google認証が稼働しログインできている・許可メールは`ALLOWED_EMAILS`で管理、に書き直し。その後の変更と矛盾する「既存の料金計算・PDF出力ロジック・帳票内容は変更していない（認証機能の追加のみ）」を削除。②「NEXT_ACTION」：完了済みのGitHub Pages無効化・OAuth設定3点の依頼を削除。ログイン確認は済んだため、全機能の動作確認とホワイトリスト外アカウントの拒否確認のみ残した。③「Git状態」：古い直近コミット（`8463432`、2026-09-07時点）を削除し、複数PC運用に合わせて開始時`git pull --ff-only`・終了時`git push`、最新は`git log`で確認する旨に変更。④移行の節：GitHub Pages無効化を「無効化済み」に、`ALLOWED_EMAILS`の値の転記をやめ、移行時点の記録である旨と現在値の参照先に変更。「現在の状態」の日付付き変更履歴・「過去の更新」の記載は据え置き。`public/`・コード・デプロイ設定は無変更、デプロイなし。
 
 ### 過去の更新
 
+- 2026-12-16（Claude Code）: システム関連料金の表の直下の注釈ブロックの先頭（「※オフィスステーションの操作に関するお問い合わせは、コールセンターを…」の上）に「※システム関連料金のうち、従業員数に応じて計算される項目は、その月に登録された従業員数の最大人数で計算するため、月ごとに請求額が変わります。」を追加（利用者指示、単体・確認用・締結用共通の`monthlyFeeTableHtml()`）。書式は既存注釈と同じ（9pt・灰色・同じdiv内で`<br>`区切り）。契約書・見積書・料金計算明細・手続き料金表・導入サポートの表と注釈、金額・項目名・料金計算ロジックは無変更。Edge headlessのハーネス（firebaseをスタブ化）で単体・セット出力相当をPDF化し、どちらも月次報酬一覧1・システム関連料金1・手続き料金表2の計4ページを確認（システム関連料金の内容高さ 710px→745px／本文高さ セット約986px・単体約1032px）。埋め込みスクリプトの構文チェック済み。コミット`1125a9c`をpush、Firebase Hosting（`saitoh-sr-estimate-contract`）へデプロイ完了（`firebase deploy --only hosting:estimateContract --project task-app-493716`、公開ページで追加注釈を確認）。ログイン後の実機確認は未実施。
 - 2026-12-16（Claude Code）: CLAUDE.mdの「ローカル作業場所」と「ホスティング」の記載を、実態に合わせて更新（00からの依頼）。①「新規クローンは作成しない・正本はC:\…の1か所」を廃止し、正本はGitHubの`main`上の`public/index.html`、作業はどのPCのクローン上でもよい（開始時`git pull --ff-only`・終了時`git push`）に変更。②デプロイコマンドを`firebase deploy`から`firebase deploy --only hosting:estimateContract --project task-app-493716`に統一（同じFirebaseプロジェクトをtask-app等と共有しているため）。コード・料金・帳票・デプロイ設定（`firebase.json`・`.firebaserc`）は変更なし。デプロイは不要。
 - 2026-12-13（Claude Code）: 月次報酬一覧・システム関連料金の表示を修正（利用者指示、単体・確認用・締結用共通の`monthlyFeeTableHtml()`）。①Cの区分表の列見出し「従業員単価」→「人数単価（一律）」（行は無変更）。②月次報酬一覧の注釈で「※従業員単価は段階計算です。…」の次に「※処遇改善対象人数単価は、段階計算（通常）、給与計算委託あり（一律）、相談のみ（一律）のいずれかを適用します。」を追加。③月次報酬一覧（A・B・Cの6表）とシステム関連料金（システム関連料金の表・導入サポートの表）の計8表に`class="fee-grid"`（`table-layout: fixed`）と`<colgroup>`を付け、1列目60%・2列表の2列目40%・導入サポートの2列目/3列目各20%に固定（定数`FEE_GRID_FIRST_COL`/`FEE_GRID_COLS2`/`FEE_GRID_COLS3`）。全表で1列目と2列目の間の縦線が同じ位置になり、折り返しなしのため60%のまま。手続き料金表・見積書・料金明細・契約書の表は無変更。金額・項目名・他の注釈は無変更。nodeハーネスで単体・セット出力相当をEdge headlessでPDF化し、どちらも月次報酬一覧1・システム関連料金1・手続き料金表2の計4ページを確認（月次報酬一覧の内容高さ セット約939px／本文高さ約986px）。埋め込みスクリプトの構文チェック済み。コミット`109614d`をpush、Firebase Hosting（`saitoh-sr-estimate-contract`）へデプロイ完了（`firebase deploy --only hosting:estimateContract --project task-app-493716`、公開ページで fee-grid 8表・新しい列見出し・追加注釈・table-layout固定のCSSを確認）。ログイン後の実機確認は未実施。
 - 2026-12-13（Claude Code）: 料金表（単体・確認用・締結用共通の`monthlyFeeTableHtml()`）を「月次報酬一覧」「システム関連料金」「手続き料金表」の3部構成に変更（利用者指示）。①月次報酬一覧はA・B・Cのみとし、システム関連料金の表の下にあった注釈4つ（段階計算・税抜・労務サポート基本料〈単体のみ〉・給与計算ソフト）を文言・順序そのままCの最後の表の下へ移動。②システム関連料金を独立した部にし、改ページの後に他の2部と同じ書式のタイトル「シ ス テ ム 関 連 料 金」（他の2部に合わせ字間を空けた）・右寄せの事務所名・出力日を表示。内容は表（操作問い合わせが最後）→操作問い合わせの注釈→サブ見出し「導入サポート」の表と注釈2つ（文言無変更）。③手続き料金表は無変更（前で改ページ）。④入力画面の確認用チェック欄を「料金表（月次報酬一覧・システム関連料金・手続き料金表）」に（説明文に同表記なし。関連コメントも更新）。⑤単体の料金表のファイル名を`社会保険労務士齊藤事務所_料金表_{日付}`に（`buildPrintTitle('料金表', '', false)`、ボタン名・確認用/締結用のファイル名は無変更）。⑥契約書（getContract1〜5）の「（月次サービス一覧A/B/C参照）」9箇所を「（月次報酬一覧A/B/C参照）」に（コード内に「月次サービス一覧」は他になし）。契約書の他の文言・改ページ位置は無変更（page-break総数も変更前と同じ）。⑦3部構成で確認用・締結用（@page 18mm 14mm）の月次報酬一覧が約4mmはみ出し最後の注釈1行が2ページ目に送られたため、利用者了承（案1）のうえ`feeTableSectionStyle()`の余白のみ調整（表の上下余白 4px/8px→3px/5px、h2 上下 8px/4px→6px/3px、セル上下パディング 4px→3px、タイトル下 10px→6px、タイトル直下の事務所名・出力日の下余白 12px→6px）。文言・文字サイズは無変更。nodeハーネスで単体（@page 12mm）とセット出力相当（@page 18mm 14mm）をEdge headlessでPDF化し、どちらも月次報酬一覧1・システム関連料金1・手続き料金表2の計4ページを部ごとに確認。月次報酬一覧の内容高さはセット約921px／本文高さ約986px、単体約939px／約1032pxで余裕あり。料金計算ロジック・見積書・料金明細は無変更。埋め込みスクリプトの構文チェック済み。コミット`ae4341b`をpush、Firebase Hosting（`saitoh-sr-estimate-contract`）へデプロイ完了（`firebase deploy --only hosting:estimateContract --project task-app-493716`、公開ページでシステム関連料金のタイトル・新しいチェック欄表記・単体ファイル名・契約書の「月次報酬一覧A/B/C参照」9箇所〈旧表記0件〉・余白調整を確認）。ログイン後の実機確認は未実施。
