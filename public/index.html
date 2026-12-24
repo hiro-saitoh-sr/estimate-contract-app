@@ -688,7 +688,8 @@ function calc() {
       const label = o.unit === 'company'
         ? `${o.label}（1社×${o.price.toLocaleString()}円）`
         : `${o.label}（${count}名×${o.price.toLocaleString()}円）`;
-      items.push({label, amount: amt});
+      // system：料金計算明細のシステム関連料金の表（項目｜人数｜単価｜金額）用。見積書はlabelのみ使用。
+      items.push({label, amount: amt, system: { name: o.label, count, unit: o.unit === 'company' ? '社' : '名', price: o.price }});
       subtotal += amt;
     }
   });
@@ -893,11 +894,15 @@ function stepBreakdownRowsHtml(count, rates) {
   }).join('');
 }
 
+// 料金計算明細の表は、A・B・C・システム関連料金・合計の全表で共通の4列（項目／人数／単価／金額）に割り付け、
+// 縦線の位置をそろえる（table-layout: fixed＋共通のcolgroup、2026-12-24）。小計・合計のラベルは3列分にまたがせる。
+const DETAIL_GRID_COLS = '<colgroup><col style="width:46%"><col style="width:16%"><col style="width:18%"><col style="width:20%"></colgroup>';
+const DETAIL_GRID_TABLE = '<table class="detail-grid">' + DETAIL_GRID_COLS;
 function detailBreakdownHtml(r) {
   let html = '<div class="section">計算根拠</div>';
   if (r.hasA) {
     const empPrice = calcStepPrice(r.emp, ROMU_RATES);
-    html += '<table><tr><th colspan="4">A. 労務サポート契約</th></tr>' +
+    html += DETAIL_GRID_TABLE + '<tr><th colspan="4">A. 労務サポート契約</th></tr>' +
       '<tr><td>基本料</td><td class="right">1社</td><td class="right">' + r.aBase.toLocaleString() + '円</td><td class="right">' + r.aBase.toLocaleString() + '円</td></tr>' +
       '<tr><th>従業員数単価</th><th class="right">人数</th><th class="right">単価</th><th class="right">金額</th></tr>' +
       stepBreakdownRowsHtml(r.emp, ROMU_RATES) +
@@ -905,7 +910,7 @@ function detailBreakdownHtml(r) {
   }
   if (r.hasB) {
     const empPrice = calcStepPrice(r.payroll, KYUYO_RATES);
-    html += '<table><tr><th colspan="4">B. 給与計算サポート契約</th></tr>' +
+    html += DETAIL_GRID_TABLE + '<tr><th colspan="4">B. 給与計算サポート契約</th></tr>' +
       '<tr><th>給与計算人数単価</th><th class="right">人数</th><th class="right">単価</th><th class="right">金額</th></tr>' +
       stepBreakdownRowsHtml(r.payroll, KYUYO_RATES) +
       '<tr><td colspan="3" class="right bold">B 小計</td><td class="right bold">' + empPrice.toLocaleString() + '円</td></tr></table>';
@@ -915,10 +920,10 @@ function detailBreakdownHtml(r) {
     const baseLabel = r.hasA ? 'A契約あり基本料' : 'A契約なし基本料';
     const cRates = r.serviceCType === 'withB' ? SHOGUU_RATES_B : (r.serviceCType === 'consultation' ? SHOGUU_RATES_CONSULTATION : SHOGUU_RATES);
     const empPrice = calcStepPrice(r.empC, cRates);
-    html += '<table><tr><th colspan="4">C. 処遇改善加算サポート契約</th></tr>' +
+    html += DETAIL_GRID_TABLE + '<tr><th colspan="4">C. 処遇改善加算サポート契約</th></tr>' +
       '<tr><td>' + baseLabel + '</td><td class="right">1社</td><td class="right">' + base1.toLocaleString() + '円</td><td class="right">' + base1.toLocaleString() + '円</td></tr>' +
       '<tr><td>集計・根拠資料作成料</td><td class="right">1社</td><td class="right">10,000円</td><td class="right">10,000円</td></tr>' +
-      '<tr><th>処遇改善対象人数単価（' + getShoguuRateLabel(r.hasB) + '）</th><th class="right">人数</th><th class="right">単価</th><th class="right">金額</th></tr>' +
+      '<tr><th>処遇改善対象人数単価</th><th class="right">人数</th><th class="right">単価</th><th class="right">金額</th></tr>' +
       stepBreakdownRowsHtml(r.empC, cRates) +
       '<tr><td colspan="3" class="right bold">C 小計</td><td class="right bold">' + (base1 + 10000 + empPrice).toLocaleString() + '円</td></tr></table>';
   }
@@ -932,12 +937,17 @@ function detailBreakdownHtml(r) {
       !label.startsWith('処遇改善対象人数単価');
   });
   if (optionItems.length > 0) {
-    const optionRows = optionItems.map(item => '<tr><td>' + item.label + '</td><td class="right">' + item.amount.toLocaleString() + '円</td></tr>').join('');
+    // A・B・Cと同じ構成：項目名（人数×単価の表記なし）｜人数（1社単位の項目は「1社」）｜単価｜金額
+    const optionRows = optionItems.map(item => {
+      const sys = item.system;
+      if (!sys) return '<tr><td colspan="3">' + item.label + '</td><td class="right">' + item.amount.toLocaleString() + '円</td></tr>';
+      return '<tr><td>' + sys.name + '</td><td class="right">' + sys.count + sys.unit + '</td><td class="right">' + sys.price.toLocaleString() + '円</td><td class="right">' + item.amount.toLocaleString() + '円</td></tr>';
+    }).join('');
     html +=
-      '<table><tr><th colspan="2">システム関連料金</th></tr>' +
-      '<tr><th>項目</th><th class="right">金額（税抜）</th></tr>' +
+      DETAIL_GRID_TABLE + '<tr><th colspan="4">システム関連料金</th></tr>' +
+      '<tr><th>項目</th><th class="right">人数</th><th class="right">単価</th><th class="right">金額</th></tr>' +
       optionRows +
-      '<tr><td class="right bold">システム関連料金 小計</td><td class="right bold">' + optionItems.reduce((sum, item) => sum + item.amount, 0).toLocaleString() + '円</td></tr></table>';
+      '<tr><td colspan="3" class="right bold">システム関連料金 小計</td><td class="right bold">' + optionItems.reduce((sum, item) => sum + item.amount, 0).toLocaleString() + '円</td></tr></table>';
   }
   return html;
 }
@@ -950,21 +960,22 @@ function discountedTotals(r) {
   const gensen = subtotal <= 1000000 ? Math.floor(subtotal * 0.1021) : Math.floor((subtotal - 1000000) * 0.2042) + 102100;
   return { discount, subtotal, tax, gensen, total: subtotal + tax - gensen };
 }
-function discountRowsHtml(r, discount) {
+function discountRowsHtml(r, discount, labelColspan = 1) {
   if (discount <= 0) return '';
-  return '<tr><td class="right bold">小計（割引前・税抜）</td><td class="right bold">' + r.subtotal.toLocaleString() + '円</td></tr>' +
-    '<tr class="discount-row"><td class="right"><strong>' + escapeHtml(r.estimateDiscountLabel || '割引') + '</strong></td><td class="right"><strong>△' + discount.toLocaleString() + '円</strong></td></tr>';
+  const span = labelColspan > 1 ? ' colspan="' + labelColspan + '"' : '';
+  return '<tr><td' + span + ' class="right bold">小計（割引前・税抜）</td><td class="right bold">' + r.subtotal.toLocaleString() + '円</td></tr>' +
+    '<tr class="discount-row"><td' + span + ' class="right"><strong>' + escapeHtml(r.estimateDiscountLabel || '割引') + '</strong></td><td class="right"><strong>△' + discount.toLocaleString() + '円</strong></td></tr>';
 }
 
 function detailTotalHtml(r) {
   const t = discountedTotals(r);
   return '<div class="section">合計</div>' +
-    '<table>' +
-    discountRowsHtml(r, t.discount) +
-    '<tr><td class="right bold">小計（税抜）</td><td class="right bold">' + t.subtotal.toLocaleString() + '円</td></tr>' +
-    '<tr><td class="right">消費税（10%）</td><td class="right">' + t.tax.toLocaleString() + '円</td></tr>' +
-    '<tr><td class="right">源泉所得税（' + (t.subtotal <= 1000000 ? '10.21%' : '超過額×20.42%＋102,100円') + '）</td><td class="right">△' + t.gensen.toLocaleString() + '円</td></tr>' +
-    '<tr class="total-row"><td class="right bold">お振替月額（税込）</td><td class="right bold">' + t.total.toLocaleString() + '円</td></tr>' +
+    DETAIL_GRID_TABLE +
+    discountRowsHtml(r, t.discount, 3) +
+    '<tr><td colspan="3" class="right bold">小計（税抜）</td><td class="right bold">' + t.subtotal.toLocaleString() + '円</td></tr>' +
+    '<tr><td colspan="3" class="right">消費税（10%）</td><td class="right">' + t.tax.toLocaleString() + '円</td></tr>' +
+    '<tr><td colspan="3" class="right">源泉所得税（' + (t.subtotal <= 1000000 ? '10.21%' : '超過額×20.42%＋102,100円') + '）</td><td class="right">△' + t.gensen.toLocaleString() + '円</td></tr>' +
+    '<tr class="total-row"><td colspan="3" class="right bold">お振替月額（税込）</td><td class="right bold">' + t.total.toLocaleString() + '円</td></tr>' +
     '</table>';
 }
 // ========== 見積書 ==========
@@ -1032,6 +1043,7 @@ function detailContentHtml(r) {
   <style>
     .detail-doc table:not(.info-table) th, .detail-doc table:not(.info-table) td { padding-top: 5px; padding-bottom: 5px; }
     .detail-doc .section { margin: 12px 0 6px; }
+    .detail-doc table.detail-grid { table-layout: fixed; width: 100%; }
   </style>
   <div class="title">料金計算明細</div>
   <table class="info-table" style="margin-bottom:16px;">
