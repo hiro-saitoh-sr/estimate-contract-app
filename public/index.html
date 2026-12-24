@@ -942,22 +942,17 @@ function estimateContentHtml(r) {
     ? '<div class="section-note">［備考］</div><p>' + escapeHtml(note).replace(/\r?\n/g, '<br>') + '</p>'
     : '';
 
+  // ヘッダーはスポットの書類と同じ配置（2026-12-24）：宛名の下に線、その下に左寄せの「下記のとおり〜」、
+  // 右上ブロックは「下記のとおり〜」の行の高さから。.spot-doc（spotDocStyle()）はタイトルとヘッダーだけに効かせる。
   return `
+  <div class="spot-doc">${spotDocStyle()}
   <div class="title">見積書</div>
-  <table class="info-table" style="margin-bottom:16px;">
-    <tr><td style="font-size:13pt; font-weight:bold; width:60%;">${r.clientName || '　　　　　　　　　　　　'} 御中</td>
-        <td style="text-align:right;">
-          発行日：${fmt(today)}<br>
-          有効期限：${fmt(expiry)}<br>
-          社会保険労務士齊藤事務所<br>
-          <span style="white-space:nowrap; font-size:9.5pt;">〒174-0072 東京都板橋区南常盤台1-22-7-402</span><br>
-          TEL：03-6325-1208<br>
-          登録番号：T5810608915535
-        </td>
+  <table class="doc-header">
+    <tr><td class="doc-client"><div class="spot-client-name">${r.clientName || '　　　　　　　　　　　　'} 御中</div></td><td></td></tr>
+    <tr><td class="doc-client"><div class="doc-lead">下記のとおりお見積りいたします。</div></td>
+        <td class="doc-office">発行日：${fmt(today)}<br>有効期限：${fmt(expiry)}<br>${officeInfoHtml()}</td>
     </tr>
   </table>
-  <div style="text-align:center; margin:16px 0; font-size:12pt;">
-    下記のとおりお見積りいたします。
   </div>
   <table style="margin-bottom:4px;">
     <tr><th>サービス内容</th><th style="width:150px;" class="right">月額（税抜）</th></tr>
