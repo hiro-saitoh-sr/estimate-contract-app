@@ -165,7 +165,7 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: #2E4057
   <div class="form-row single">
     <div>
       <label>見積書備考</label>
-      <textarea id="estimateNote" placeholder="見積書の末尾に表示する備考があれば入力してください（契約書・料金明細には表示されません）" onchange="calc()"></textarea>
+      <textarea id="estimateNote" placeholder="見積書の末尾に表示する備考があれば入力してください（契約書には表示されません）" onchange="calc()"></textarea>
     </div>
   </div>
 </div>
@@ -265,7 +265,6 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: #2E4057
   <div style="margin-bottom:8px; font-weight:bold;">確認用に含める書類</div>
   <div class="checkbox-group" id="confirmSetDocs" style="margin-bottom:12px;">
     <label class="checkbox-item"><input type="checkbox" id="confirmDocEstimate" checked> お見積書</label>
-    <label class="checkbox-item"><input type="checkbox" id="confirmDocDetail" checked> 料金計算明細</label>
     <label class="checkbox-item" id="confirmDocContractLabel"><input type="checkbox" id="confirmDocContract" checked> 業務委託契約書（案）</label>
     <label class="checkbox-item"><input type="checkbox" id="confirmDocFeeTable" checked> 料金表（月次報酬一覧・システム関連料金・手続き料金表）</label>
   </div>
@@ -277,8 +276,8 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: #2E4057
   <div class="notice" style="margin-top:12px;">
     ※印刷ダイアログで「PDFに保存」を選択してください<br>
     ※契約書は契約内容に応じて自動的に選択されます<br>
-    ※確認用出力：チェックした書類を、見積書 → 料金明細 → 契約書 → 料金表の順にまとめて出力します（A・B・C未選択時は契約書を除きます）<br>
-    ※締結用セット出力：契約書 → 料金明細 → 料金表の順にまとめて出力します
+    ※確認用出力：チェックした書類を、見積書（内訳つき） → 契約書 → 料金表の順にまとめて出力します（A・B・C未選択時は契約書を除きます）<br>
+    ※締結用セット出力：契約書 → 料金表の順にまとめて出力します
   </div>
 </div>
 
@@ -579,7 +578,9 @@ function validateMonthlyOutput(kind) {
   calc();
   const missing = [];
   if (!getInputValue('clientName')) missing.push('顧問先名');
-  if (!hasMonthlyServiceSelected()) missing.push('契約サービス');
+  // 見積書は契約サービスなし（システム関連料金のみ）でも出力できる（2026-12-25）
+  const hasSystemOnly = kind === 'estimate' && calcResult.items && calcResult.items.length > 0;
+  if (!hasMonthlyServiceSelected() && !hasSystemOnly) missing.push('契約サービス');
   if (getEmpCount() <= 0) missing.push('従業員数');
   if (document.getElementById('serviceB').checked && getPayrollCount() <= 0) missing.push('給与計算人数');
   if (document.getElementById('serviceC').checked && getEmpCountC() <= 0) missing.push('処遇改善対象人数');
@@ -688,7 +689,7 @@ function calc() {
       const label = o.unit === 'company'
         ? `${o.label}（1社×${o.price.toLocaleString()}円）`
         : `${o.label}（${count}名×${o.price.toLocaleString()}円）`;
-      // system：料金計算明細のシステム関連料金の表（項目｜人数｜単価｜金額）用。見積書はlabelのみ使用。
+      // system：見積書の内訳のシステム関連料金の表（項目｜人数｜単価｜金額）用。labelは入力画面の結果表で使用。
       items.push({label, amount: amt, system: { name: o.label, count, unit: o.unit === 'company' ? '社' : '名', price: o.price }});
       subtotal += amt;
     }
@@ -764,7 +765,7 @@ function formatYearMonth(value) {
 // ========== 印刷共通 ==========
 // 用紙の余白（mm）。[上下, 左右]。printHTML()の@pageと、1ページに収める処理（.fit-page）の高さ計算で共用する。
 const PRINT_PAGE_MARGIN_MM = { standard: [18, 14], feeTableSingle: [12, 12] };
-// 見積書・料金計算明細（.fit-page）を必ず1ページに収める（2026-12-24）。印刷ウィンドウ内で実行する。
+// 見積書（内訳つき、.fit-page）を必ず1ページに収める（2026-12-24）。印刷ウィンドウ内で実行する。
 // ①要素の幅を印刷時の本文幅に固定して高さを測り、収まらなければ余白を段階的に詰める（fit-l1〜fit-l3、文字サイズは無変更）。
 // ②それでも収まらなければ、要素全体をCSSのzoomで収まる倍率まで縮小する。収まるときは何もしない。
 function fitPageScript(marginMm) {
@@ -894,7 +895,7 @@ function stepBreakdownRowsHtml(count, rates) {
   }).join('');
 }
 
-// 料金計算明細の表は、A・B・C・システム関連料金・合計の全表で共通の4列（項目／人数／単価／金額）に割り付け、
+// 見積書の内訳の表は、A・B・C・システム関連料金・合計の全表で共通の4列（項目／人数／単価／金額）に割り付け、
 // 縦線の位置をそろえる（table-layout: fixed＋共通のcolgroup、2026-12-24）。小計・合計のラベルは3列分にまたがせる。
 const DETAIL_GRID_COLS = '<colgroup><col style="width:46%"><col style="width:16%"><col style="width:18%"><col style="width:20%"></colgroup>';
 const DETAIL_GRID_TABLE = '<table class="detail-grid">' + DETAIL_GRID_COLS;
@@ -952,7 +953,7 @@ function detailBreakdownHtml(r) {
   return html;
 }
 
-// 割引（見積書・料金明細・契約書に表示）。calc()の金額は変えず、割引後小計で税・源泉を算出する
+// 割引（見積書・契約書に表示）。calc()の金額は変えず、割引後小計で税・源泉を算出する
 function discountedTotals(r) {
   const discount = Math.min(r.estimateDiscountAmount || 0, r.subtotal);
   const subtotal = r.subtotal - discount;
@@ -980,49 +981,48 @@ function detailTotalHtml(r) {
 }
 // ========== 見積書 ==========
 function estimateContentHtml(r) {
+  // 内訳つき見積書（2026-12-25、旧「見積書」と「料金計算明細」を1枚に統合）。
+  // 上から：ヘッダー（スポットの書類と同じ配置）→「下記のとおり〜」＋お見積り額（月額）の枠 → 内訳（A・B・C・
+  // システム関連料金・合計。4列共通グリッド）→ 注記 → 備考。必ず1ページ（.fit-page、printHTML()内の
+  // fitPageScript()で余白を詰め、必要なら縮小）。金額はdiscountedTotals()（旧料金計算明細の「お振替月額」と同じ値）。
   const today = new Date();
   const expiry = new Date(today); expiry.setDate(expiry.getDate() + 10);
   const fmt = d => `${d.getFullYear()}年${d.getMonth()+1}月${d.getDate()}日`;
-
-  let rows = r.items.map(i =>
-    `<tr><td>${i.label}</td><td class="right">${i.amount.toLocaleString()}円</td></tr>`
-  ).join('');
-
-  const { discount, subtotal, tax, gensen, total } = discountedTotals(r);
-  const discountRows = discountRowsHtml(r, discount);
+  const t = discountedTotals(r);
   const note = (r.estimateNote || '').trim();
   const noteHtml = note
     ? '<div class="section-note">［備考］</div><p>' + escapeHtml(note).replace(/\r?\n/g, '<br>') + '</p>'
     : '';
+  const counts = [
+    '従業員数（総数）：' + r.emp + '名',
+    '給与計算人数：' + r.payroll + '名',
+    '処遇改善対象人数：' + r.empC + '名',
+  ].join('　');
 
-  // 見積書は必ず1ページ（.fit-page、printHTML()内のfitPageScript()で余白を詰め、必要なら縮小、2026-12-24）。
-  const tableHtml = `
-  <table style="margin-bottom:4px;">
-    <tr><th>サービス内容</th><th style="width:150px;" class="right">月額（税抜）</th></tr>
-    ${rows}
-    ${discountRows}
-    <tr><td class="right bold">小計（税抜）</td><td class="right bold">${subtotal.toLocaleString()}円</td></tr>
-    <tr><td class="right">消費税（10%）</td><td class="right">${tax.toLocaleString()}円</td></tr>
-    <tr><td class="right">源泉所得税</td><td class="right">△${gensen.toLocaleString()}円</td></tr>
-    <tr class="total-row"><td class="right bold">金額(月次報酬)</td><td class="right bold">${total.toLocaleString()}円</td></tr>
-  </table>
-  <div style="font-size:9pt; color:#000; margin-top:6px;">
-    ※表示額は月額です。口座振替はサービス提供翌月22日（休日の場合は後日）<br>
-    ※手続き費用は別途手続き料金表に基づきご請求いたします
-  </div>`;
-
-  // ヘッダーはスポットの書類と同じ配置（2026-12-24）：宛名の下に線、その下に左寄せの「下記のとおり〜」、
-  // 右上ブロックは「下記のとおり〜」の行の高さから。.spot-doc（spotDocStyle()）はタイトルとヘッダーだけに効かせる。
-  return `<div class="fit-page">
+  return `<div class="detail-doc fit-page">
+  <style>
+    .detail-doc table:not(.info-table):not(.doc-header) th, .detail-doc table:not(.info-table):not(.doc-header) td { padding-top: 5px; padding-bottom: 5px; }
+    .detail-doc .section { margin: 12px 0 6px; }
+    .detail-doc table.detail-grid { table-layout: fixed; width: 100%; }
+    .detail-doc .estimate-counts { font-size: 9.5pt; margin: 0 0 2px; }
+    .spot-doc .amount-sub { display: block; font-size: 9pt; font-weight: normal; margin-top: 2px; }
+  </style>
   <div class="spot-doc">${spotDocStyle()}
   <div class="title">見積書</div>
   <table class="doc-header">
     <tr><td class="doc-client"><div class="spot-client-name">${r.clientName || '　　　　　　　　　　　　'} 御中</div></td><td></td></tr>
-    <tr><td class="doc-client"><div class="doc-lead">下記のとおりお見積りいたします。</div></td>
+    <tr><td class="doc-client"><div class="doc-lead">下記のとおりお見積りいたします。</div>
+        <div class="amount-box"><span class="amount-label">お見積り額（月額）</span><span class="amount-value">${t.total.toLocaleString()}円</span><span class="amount-sub">税抜小計 ${t.subtotal.toLocaleString()}円</span></div></td>
         <td class="doc-office">発行日：${fmt(today)}<br>有効期限：${fmt(expiry)}<br>${officeInfoHtml()}</td>
     </tr>
   </table>
-  </div>${tableHtml}
+  </div>
+  ${detailBreakdownHtml(r).replace('<div class="section">計算根拠</div>', '<div class="section">計算根拠</div><div class="estimate-counts">' + counts + '</div>')}
+  ${detailTotalHtml(r)}
+  <div style="font-size:9pt; color:#000; margin-top:6px;">
+    ※表示額は月額です。口座振替はサービス提供翌月22日（休日の場合は後日）<br>
+    ※手続き費用は別途手続き料金表に基づきご請求いたします
+  </div>
   ${noteHtml}</div>`;
 }
 function printEstimate() {
@@ -1030,40 +1030,6 @@ function printEstimate() {
   if (!calcResult.items) { alert('サービスを選択してください'); return; }
   const r = calcResult;
   printHTML(estimateContentHtml(r), buildPrintTitle('お見積書(月次報酬)', r.clientName));
-}
-
-// ========== 料金計算明細 ==========
-function detailContentHtml(r) {
-  const fmt = d => `${d.getFullYear()}年${d.getMonth()+1}月${d.getDate()}日`;
-
-  // 料金計算明細は必ず1ページ（.fit-page、printHTML()内のfitPageScript()で余白を詰め、必要なら縮小、2026-12-24）。
-  // 基本の余白はこの書類だけ表のセル上下パディングと見出しの余白を少し詰めたもの（文字サイズは無変更）。
-  return `
-  <div class="detail-doc fit-page">
-  <style>
-    .detail-doc table:not(.info-table) th, .detail-doc table:not(.info-table) td { padding-top: 5px; padding-bottom: 5px; }
-    .detail-doc .section { margin: 12px 0 6px; }
-    .detail-doc table.detail-grid { table-layout: fixed; width: 100%; }
-  </style>
-  <div class="title">料金計算明細</div>
-  <table class="info-table" style="margin-bottom:16px;">
-    <tr>
-      <td><strong>${r.clientName || '　'} 御中</strong></td>
-      <td class="right">作成日：${fmt(new Date())}</td>
-    </tr>
-    <tr><td><strong>従業員数（総数）：</strong>${r.emp}名</td><td></td></tr>
-    <tr><td><strong>給与計算人数：</strong>${r.payroll}名</td><td></td></tr>
-    <tr><td><strong>処遇改善対象人数：</strong>${r.empC}名</td><td></td></tr>
-  </table>
-  ${detailBreakdownHtml(r)}
-  ${detailTotalHtml(r)}
-  </div>`;
-}
-function printDetail() {
-  if (!validateMonthlyOutput('detail')) return;
-  if (!calcResult.items) { alert('サービスを選択してください'); return; }
-  const r = calcResult;
-  printHTML(detailContentHtml(r), buildPrintTitle('料金計算明細', r.clientName));
 }
 
 // ========== 契約書 ==========
@@ -1576,7 +1542,6 @@ function printConfirmationSet() {
   const want = id => { const el = document.getElementById(id); return !!(el && el.checked && !el.disabled); };
   const docs = [
     { id: 'confirmDocEstimate', name: 'お見積書' },
-    { id: 'confirmDocDetail', name: '料金計算明細' },
     { id: 'confirmDocContract', name: '業務委託契約書（案）' },
     { id: 'confirmDocFeeTable', name: '料金表' },
   ];
@@ -1584,7 +1549,6 @@ function printConfirmationSet() {
   if (selected.length === 0) { alert('出力する書類を1つ以上選択してください'); return; }
   const parts = [];
   if (want('confirmDocEstimate')) parts.push(estimateContentHtml(r));
-  if (want('confirmDocDetail')) parts.push(detailContentHtml(r));
   if (want('confirmDocContract')) {
     const contractHtml = contractContentHtml(r);
     if (!contractHtml) { alert('契約書を生成できる契約内容を選択してください'); return; }
@@ -1599,7 +1563,7 @@ function printConfirmationSet() {
     parts.push(feeTableSectionStyle() + feeTableSectionHtml(setABaseLabel));
   }
   const pageBreak = '<div class="page-break"></div>';
-  // ファイル名：4つ全部は「お見積書一式」、一部のみは選んだ書類名を「・」でつなぐ
+  // ファイル名：全部（見積書・契約書・料金表）は「お見積書一式」、一部のみは選んだ書類名を「・」でつなぐ
   const kind = selected.length === docs.length ? 'お見積書一式' : selected.map(d => d.name).join('・');
   printHTML(parts.join(pageBreak), buildPrintTitle(kind, r.clientName));
 }
@@ -1612,7 +1576,6 @@ function printSigningSet() {
   const pageBreak = '<div class="page-break"></div>';
   const setABaseLabel = r.hasA ? (r.aBase.toLocaleString() + '円') : '20,000円〜';
   const html = contractHtml + pageBreak +
-    detailContentHtml(r) + pageBreak +
     feeTableSectionStyle() + feeTableSectionHtml(setABaseLabel);
   printHTML(html, buildPrintTitle('業務委託契約書', r.clientName));
 }
