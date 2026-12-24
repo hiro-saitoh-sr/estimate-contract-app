@@ -855,7 +855,7 @@ function detailBreakdownHtml(r) {
   let html = '<div class="section">計算根拠</div>';
   if (r.hasA) {
     const empPrice = calcStepPrice(r.emp, ROMU_RATES);
-    html += '<table><tr><th colspan="4">A. 労務サポート契約</th></tr>' +
+    html += '<table class="detail-block"><tr><th colspan="4">A. 労務サポート契約</th></tr>' +
       '<tr><td>基本料</td><td class="right">1社</td><td class="right">' + r.aBase.toLocaleString() + '円</td><td class="right">' + r.aBase.toLocaleString() + '円</td></tr>' +
       '<tr><th>従業員数単価</th><th class="right">人数</th><th class="right">単価</th><th class="right">金額</th></tr>' +
       stepBreakdownRowsHtml(r.emp, ROMU_RATES) +
@@ -863,7 +863,7 @@ function detailBreakdownHtml(r) {
   }
   if (r.hasB) {
     const empPrice = calcStepPrice(r.payroll, KYUYO_RATES);
-    html += '<table><tr><th colspan="4">B. 給与計算サポート契約</th></tr>' +
+    html += '<table class="detail-block"><tr><th colspan="4">B. 給与計算サポート契約</th></tr>' +
       '<tr><th>給与計算人数単価</th><th class="right">人数</th><th class="right">単価</th><th class="right">金額</th></tr>' +
       stepBreakdownRowsHtml(r.payroll, KYUYO_RATES) +
       '<tr><td colspan="3" class="right bold">B 小計</td><td class="right bold">' + empPrice.toLocaleString() + '円</td></tr></table>';
@@ -873,7 +873,7 @@ function detailBreakdownHtml(r) {
     const baseLabel = r.hasA ? 'A契約あり基本料' : 'A契約なし基本料';
     const cRates = r.serviceCType === 'withB' ? SHOGUU_RATES_B : (r.serviceCType === 'consultation' ? SHOGUU_RATES_CONSULTATION : SHOGUU_RATES);
     const empPrice = calcStepPrice(r.empC, cRates);
-    html += '<table><tr><th colspan="4">C. 処遇改善加算サポート契約</th></tr>' +
+    html += '<table class="detail-block"><tr><th colspan="4">C. 処遇改善加算サポート契約</th></tr>' +
       '<tr><td>' + baseLabel + '</td><td class="right">1社</td><td class="right">' + base1.toLocaleString() + '円</td><td class="right">' + base1.toLocaleString() + '円</td></tr>' +
       '<tr><td>集計・根拠資料作成料</td><td class="right">1社</td><td class="right">10,000円</td><td class="right">10,000円</td></tr>' +
       '<tr><th>処遇改善対象人数単価（' + getShoguuRateLabel(r.hasB) + '）</th><th class="right">人数</th><th class="right">単価</th><th class="right">金額</th></tr>' +
@@ -980,7 +980,15 @@ function printEstimate() {
 function detailContentHtml(r) {
   const fmt = d => `${d.getFullYear()}年${d.getMonth()+1}月${d.getDate()}日`;
 
+  // A・B・Cの各表（.detail-block）はページをまたいで分割しない。段階が3つまでならA・B・Cが1ページ目に
+  // 収まるよう、この書類だけ表のセル上下パディングと見出しの余白を詰める（文字サイズは無変更、2026-12-24）。
   return `
+  <div class="detail-doc">
+  <style>
+    .detail-doc .detail-block { page-break-inside: avoid; break-inside: avoid; }
+    .detail-doc table:not(.info-table) th, .detail-doc table:not(.info-table) td { padding-top: 5px; padding-bottom: 5px; }
+    .detail-doc .section { margin: 12px 0 6px; }
+  </style>
   <div class="title">料金計算明細</div>
   <table class="info-table" style="margin-bottom:16px;">
     <tr>
@@ -992,7 +1000,8 @@ function detailContentHtml(r) {
     <tr><td><strong>処遇改善対象人数：</strong>${r.empC}名</td><td></td></tr>
   </table>
   ${detailBreakdownHtml(r)}
-  ${detailTotalHtml(r)}`;
+  ${detailTotalHtml(r)}
+  </div>`;
 }
 function printDetail() {
   if (!validateMonthlyOutput('detail')) return;
