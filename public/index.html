@@ -931,9 +931,8 @@ function estimateContentHtml(r) {
   const expiry = new Date(today); expiry.setDate(expiry.getDate() + 10);
   const fmt = d => `${d.getFullYear()}年${d.getMonth()+1}月${d.getDate()}日`;
 
-  let rows = r.items.map(i =>
-    `<tr><td>${i.label}</td><td class="right">${i.amount.toLocaleString()}円</td></tr>`
-  ).join('');
+  const itemRowHtml = i => `<tr><td>${i.label}</td><td class="right">${i.amount.toLocaleString()}円</td></tr>`;
+  let rows = r.items.map(itemRowHtml).join('');
 
   const { discount, subtotal, tax, gensen, total } = discountedTotals(r);
   const discountRows = discountRowsHtml(r, discount);
@@ -941,6 +940,52 @@ function estimateContentHtml(r) {
   const noteHtml = note
     ? '<div class="section-note">［備考］</div><p>' + escapeHtml(note).replace(/\r?\n/g, '<br>') + '</p>'
     : '';
+
+  // 明細表。項目行（割引行を含む）が12行以下なら従来どおり（1ページに収まる）。13行以上のときは（2026-12-24）、
+  // ①行の上下パディングを段階的に詰め（13行：5px、14行以上：3px。文字サイズは無変更）、
+  // ②表を2つに分けて、項目行の最後の3行＋割引行＋小計・消費税・源泉所得税・金額の行＋注釈を1つのかたまり
+  //   （.est-keep、分割しない）にする。2ページになる場合も最終金額だけが次ページに送られないようにするため。
+  const rowCount = r.items.length + (discount > 0 ? 2 : 0);
+  const totalRowsHtml = `
+    ${discountRows}
+    <tr><td class="right bold">小計（税抜）</td><td class="right bold">${subtotal.toLocaleString()}円</td></tr>
+    <tr><td class="right">消費税（10%）</td><td class="right">${tax.toLocaleString()}円</td></tr>
+    <tr><td class="right">源泉所得税</td><td class="right">△${gensen.toLocaleString()}円</td></tr>
+    <tr class="total-row"><td class="right bold">金額(月次報酬)</td><td class="right bold">${total.toLocaleString()}円</td></tr>`;
+  const notesHtml = `
+  <div style="font-size:9pt; color:#000; margin-top:6px;">
+    ※表示額は月額です。口座振替はサービス提供翌月22日（休日の場合は後日）<br>
+    ※手続き費用は別途手続き料金表に基づきご請求いたします
+  </div>`;
+  let tableHtml;
+  if (rowCount <= 12) {
+    tableHtml = `
+  <table style="margin-bottom:4px;">
+    <tr><th>サービス内容</th><th style="width:150px;" class="right">月額（税抜）</th></tr>
+    ${rows}${totalRowsHtml}
+  </table>${notesHtml}`;
+  } else {
+    const pad = rowCount <= 13 ? 5 : 3;
+    const cols = '<colgroup><col><col style="width:150px;"></colgroup>';
+    const keepCount = Math.min(3, r.items.length);
+    const headItems = r.items.slice(0, r.items.length - keepCount).map(itemRowHtml).join('');
+    const tailItems = r.items.slice(r.items.length - keepCount).map(itemRowHtml).join('');
+    tableHtml = `
+  <style>
+    .est-compact th, .est-compact td { padding-top: ${pad}px; padding-bottom: ${pad}px; }
+    .est-keep { page-break-inside: avoid; break-inside: avoid; }
+    .est-keep table tr:first-child td { border-top: none; }
+  </style>
+  <table class="est-compact" style="margin-bottom:0;">${cols}
+    <tr><th>サービス内容</th><th class="right">月額（税抜）</th></tr>
+    ${headItems}
+  </table>
+  <div class="est-keep">
+  <table class="est-compact" style="margin-top:0; margin-bottom:4px;">${cols}
+    ${tailItems}${totalRowsHtml}
+  </table>${notesHtml}
+  </div>`;
+  }
 
   // ヘッダーはスポットの書類と同じ配置（2026-12-24）：宛名の下に線、その下に左寄せの「下記のとおり〜」、
   // 右上ブロックは「下記のとおり〜」の行の高さから。.spot-doc（spotDocStyle()）はタイトルとヘッダーだけに効かせる。
@@ -953,20 +998,7 @@ function estimateContentHtml(r) {
         <td class="doc-office">発行日：${fmt(today)}<br>有効期限：${fmt(expiry)}<br>${officeInfoHtml()}</td>
     </tr>
   </table>
-  </div>
-  <table style="margin-bottom:4px;">
-    <tr><th>サービス内容</th><th style="width:150px;" class="right">月額（税抜）</th></tr>
-    ${rows}
-    ${discountRows}
-    <tr><td class="right bold">小計（税抜）</td><td class="right bold">${subtotal.toLocaleString()}円</td></tr>
-    <tr><td class="right">消費税（10%）</td><td class="right">${tax.toLocaleString()}円</td></tr>
-    <tr><td class="right">源泉所得税</td><td class="right">△${gensen.toLocaleString()}円</td></tr>
-    <tr class="total-row"><td class="right bold">金額(月次報酬)</td><td class="right bold">${total.toLocaleString()}円</td></tr>
-  </table>
-  <div style="font-size:9pt; color:#000; margin-top:6px;">
-    ※表示額は月額です。口座振替はサービス提供翌月22日（休日の場合は後日）<br>
-    ※手続き費用は別途手続き料金表に基づきご請求いたします
-  </div>
+  </div>${tableHtml}
   ${noteHtml}`;
 }
 function printEstimate() {
