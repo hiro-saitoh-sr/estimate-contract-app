@@ -767,38 +767,46 @@ function formatYearMonth(value) {
 const PRINT_PAGE_MARGIN_MM = { standard: [18, 14], feeTableSingle: [12, 12] };
 // 見積書（内訳つき、.fit-page）を必ず1ページに収める（2026-12-24）。印刷ウィンドウ内で実行する。
 // ①要素の幅を印刷時の本文幅に固定して高さを測り、収まらなければ余白を段階的に詰める（fit-l1〜fit-l3、文字サイズは無変更）。
-// ②それでも収まらなければ、要素全体をCSSのzoomで収まる倍率まで縮小する。収まるときは何もしない。
+// ②それでも収まらなければ、CSSのzoomで収まる倍率まで縮小する。収まるときは何もしない。
+// 要素内に .fit-body があるときは、①②とも .fit-body（見積書では「内訳」見出し以降）だけに適用し、
+// それより上（タイトル・宛名・お見積り額の枠・発行者ブロック）は常に原寸で表示する（2026-12-25）。
 function fitPageScript(marginMm) {
   return `<script>(function(){
   var MM = 96 / 25.4, V = ${marginMm[0]}, H = ${marginMm[1]};
   var availH = (297 - 2 * V) * MM * 0.985, availW = (210 - 2 * H) * MM;
   function fitAll() {
     document.querySelectorAll('.fit-page').forEach(function(el){
-      el.classList.remove('fit-l1','fit-l2','fit-l3'); el.style.zoom = ''; el.style.width = availW + 'px';
+      var body = el.querySelector('.fit-body') || el;
+      el.classList.remove('fit-l1','fit-l2','fit-l3'); el.style.width = availW + 'px';
+      body.style.zoom = ''; body.style.width = availW + 'px';
       var levels = ['', 'fit-l1', 'fit-l2', 'fit-l3'], lv = '';
       for (var i = 0; i < levels.length; i++) {
         if (levels[i]) el.classList.add(levels[i]);
         lv = levels[i];
         if (el.getBoundingClientRect().height <= availH) break;
       }
+      // 縮小しない部分の高さ（全体の高さ − 縮小対象の高さ）
+      var fixedH = body === el ? 0 : el.getBoundingClientRect().height - body.getBoundingClientRect().height;
       var z = 1, h = el.getBoundingClientRect().height;
-      for (var k = 0; k < 6 && h > availH; k++) {
-        z = z * availH / h * 0.995;
-        el.style.zoom = z; el.style.width = (availW / z) + 'px';
+      function applyZoom() {
+        body.style.zoom = z; body.style.width = (availW / z) + 'px';
         h = el.getBoundingClientRect().height;
+      }
+      for (var k = 0; k < 6 && h > availH; k++) {
+        z = z * (availH - fixedH) / (h - fixedH) * 0.995;
+        applyZoom();
       }
       // 表のセル（折り返さない）がはみ出す場合は、収まるまで縮小する
       function overflowRatio() {
         var r = 1;
-        el.querySelectorAll('table.detail-grid td, table.detail-grid th').forEach(function(c){
+        body.querySelectorAll('table.detail-grid td, table.detail-grid th').forEach(function(c){
           if (c.scrollWidth > c.clientWidth + 1) r = Math.min(r, c.clientWidth / c.scrollWidth);
         });
         return r;
       }
       for (var m = 0, ov = overflowRatio(); m < 6 && ov < 1; m++, ov = overflowRatio()) {
         z = z * ov * 0.99;
-        el.style.zoom = z; el.style.width = (availW / z) + 'px';
-        h = el.getBoundingClientRect().height;
+        applyZoom();
       }
       el.setAttribute('data-fit', (lv || 'l0') + ' zoom=' + z.toFixed(4) + ' h=' + Math.round(h) + '/' + Math.round(availH));
     });
@@ -853,14 +861,13 @@ function printHTML(html, title = '見積書・契約書') {
     .amount-value { display:inline-block; font-size:22pt; line-height:1.1; color:#000; font-weight:bold; letter-spacing:0.02em; border-bottom:2px solid #000; padding-bottom:2px; }
     .doc-note { display:block; margin-top:9px; font-size:9.5pt; color:#000; line-height:1.5; }
     .doc-detail-table { margin-top: 18px; }
-    .fit-page { display: flow-root; }
+    .fit-page, .fit-body { display: flow-root; }
     .fit-page.fit-l1 table:not(.doc-header) th, .fit-page.fit-l1 table:not(.doc-header) td { padding-top: 4px !important; padding-bottom: 4px !important; }
     .fit-page.fit-l1 .section { margin: 10px 0 5px !important; }
     .fit-page.fit-l2 table:not(.doc-header) th, .fit-page.fit-l2 table:not(.doc-header) td { padding-top: 2px !important; padding-bottom: 2px !important; }
     .fit-page.fit-l2 .section { margin: 8px 0 4px !important; padding-top: 3px !important; padding-bottom: 3px !important; }
-    .fit-page.fit-l2 table { margin-top: 4px !important; margin-bottom: 6px !important; }
+    .fit-page.fit-l2 table:not(.doc-header) { margin-top: 4px !important; margin-bottom: 6px !important; }
     .fit-page.fit-l3 table:not(.doc-header) th, .fit-page.fit-l3 table:not(.doc-header) td { padding-top: 1px !important; padding-bottom: 1px !important; line-height: 1.35 !important; }
-    .fit-page.fit-l3 .title { margin-bottom: 8px !important; }
   </style>
   </head><body>
   ${html}
@@ -995,8 +1002,10 @@ function detailTotalHtml(r) {
 }
 // ========== 見積書 ==========
 // signing=true：締結用セット先頭の「料金計算明細」（2026-12-25）。見積書と同じレイアウトで、タイトルを「料金計算明細」、
-// 有効期限と「下記のとおりお見積りいたします。」を出さず、枠の見出しを「お振替月額」にする。文字サイズ・縮小率を見積書と
+// 有効期限と「下記のとおりお見積りいたします。」を出さず、枠の見出しを「お振替月額」にする。表の縮小率を見積書と
 // そろえるため、2行は削除せず空白の行（.fit-hidden）として同じ高さを残す。
+// 上部（タイトル・宛名・枠・有効期限・右上の発行者ブロック）は縮小せず原寸（右上は10pt）。縮小は「内訳」見出し以降の
+// .fit-body だけ（2026-12-25）。有効期限は右上ではなく、お見積り額の枠の下（枠の左端にそろえる）に置く。
 function estimateContentHtml(r, signing = false) {
   // 内訳つき見積書（2026-12-25、旧「見積書」と「料金計算明細」を1枚に統合）。
   // 上から：ヘッダー（スポットの書類と同じ配置）→「下記のとおり〜」＋お見積り額（月額）の枠 → 内訳（A・B・C・
@@ -1026,24 +1035,27 @@ function estimateContentHtml(r, signing = false) {
     .detail-doc .fit-hidden { visibility: hidden; }
     .detail-doc .estimate-counts { font-size: 9.5pt; margin: 0 0 2px; }
     .spot-doc .amount-sub { display: block; font-size: 9pt; font-weight: normal; color: #000; margin-top: 2px; }
+    .detail-doc .estimate-expiry { font-size: 10pt; margin-top: 6px; }
   </style>
   <div class="spot-doc">${spotDocStyle()}
   <div class="title">${signing ? '料金計算明細' : '見積書'}</div>
   <table class="doc-header">
     <tr><td class="doc-client"><div class="spot-client-name">${r.clientName || '　　　　　　　　　　　　'} 御中</div></td><td></td></tr>
     <tr><td class="doc-client"><div class="doc-lead${signing ? ' fit-hidden' : ''}">${signing ? '　' : '下記のとおりお見積りいたします。'}</div>
-        <div class="amount-box"><span class="amount-label">${signing ? 'お振替月額' : 'お見積り額（月額）'}</span><span class="amount-value">${t.total.toLocaleString()}円</span><span class="amount-sub">税抜小計 ${t.subtotal.toLocaleString()}円</span></div></td>
-        <td class="doc-office">発行日：${fmt(today)}<br>${signing ? '<span class="fit-hidden">　</span>' : '有効期限：' + fmt(expiry)}<br>${officeInfoHtml()}</td>
+        <div class="amount-box"><span class="amount-label">${signing ? 'お振替月額' : 'お見積り額（月額）'}</span><span class="amount-value">${t.total.toLocaleString()}円</span><span class="amount-sub">税抜小計 ${t.subtotal.toLocaleString()}円</span></div>
+        <div class="estimate-expiry${signing ? ' fit-hidden' : ''}">${signing ? '　' : '有効期限：' + fmt(expiry)}</div></td>
+        <td class="doc-office">発行日：${fmt(today)}<br>${officeInfoHtml()}</td>
     </tr>
   </table>
   </div>
+  <div class="fit-body">
   ${detailBreakdownHtml(r).replace('<div class="section">内訳</div>', '<div class="section">内訳</div><div class="estimate-counts">' + counts + '</div>')}
   ${detailTotalHtml(r)}
   <div style="font-size:9pt; color:#000; margin-top:6px;">
     ※表示額は月額です。口座振替はサービス提供翌月22日（休日の場合は後日）<br>
     ※手続き費用は別途手続き料金表に基づきご請求いたします
   </div>
-  ${noteHtml}</div>`;
+  ${noteHtml}</div></div>`;
 }
 function printEstimate() {
   if (!validateMonthlyOutput('estimate')) return;
