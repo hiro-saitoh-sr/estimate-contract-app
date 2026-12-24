@@ -277,7 +277,7 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: #2E4057
     ※印刷ダイアログで「PDFに保存」を選択してください<br>
     ※契約書は契約内容に応じて自動的に選択されます<br>
     ※確認用出力：チェックした書類を、見積書（内訳つき） → 契約書 → 料金表の順にまとめて出力します（A・B・C未選択時は契約書を除きます）<br>
-    ※締結用セット出力：契約書 → 料金表の順にまとめて出力します
+    ※締結用セット出力：料金計算明細 → 契約書 → 料金表の順にまとめて出力します
   </div>
 </div>
 
@@ -900,7 +900,7 @@ function stepBreakdownRowsHtml(count, rates) {
 const DETAIL_GRID_COLS = '<colgroup><col style="width:46%"><col style="width:16%"><col style="width:18%"><col style="width:20%"></colgroup>';
 const DETAIL_GRID_TABLE = '<table class="detail-grid">' + DETAIL_GRID_COLS;
 function detailBreakdownHtml(r) {
-  let html = '<div class="section">計算根拠</div>';
+  let html = '<div class="section">内訳</div>';
   if (r.hasA) {
     const empPrice = calcStepPrice(r.emp, ROMU_RATES);
     html += DETAIL_GRID_TABLE + '<tr><th colspan="4">A. 労務サポート契約</th></tr>' +
@@ -980,7 +980,9 @@ function detailTotalHtml(r) {
     '</table>';
 }
 // ========== 見積書 ==========
-function estimateContentHtml(r) {
+// signing=true：締結用セット先頭の「料金計算明細」（2026-12-25）。見積書と同じレイアウトで、タイトルを「料金計算明細」、
+// 有効期限と「下記のとおりお見積りいたします。」を出さず、枠の見出しを「お振替月額」にする。
+function estimateContentHtml(r, signing = false) {
   // 内訳つき見積書（2026-12-25、旧「見積書」と「料金計算明細」を1枚に統合）。
   // 上から：ヘッダー（スポットの書類と同じ配置）→「下記のとおり〜」＋お見積り額（月額）の枠 → 内訳（A・B・C・
   // システム関連料金・合計。4列共通グリッド）→ 注記 → 備考。必ず1ページ（.fit-page、printHTML()内の
@@ -989,7 +991,8 @@ function estimateContentHtml(r) {
   const expiry = new Date(today); expiry.setDate(expiry.getDate() + 10);
   const fmt = d => `${d.getFullYear()}年${d.getMonth()+1}月${d.getDate()}日`;
   const t = discountedTotals(r);
-  const note = (r.estimateNote || '').trim();
+  // 見積書備考は見積書だけに表示し、締結用の料金計算明細には出さない（従来の料金計算明細と同じ）
+  const note = signing ? '' : (r.estimateNote || '').trim();
   const noteHtml = note
     ? '<div class="section-note">［備考］</div><p>' + escapeHtml(note).replace(/\r?\n/g, '<br>') + '</p>'
     : '';
@@ -1005,19 +1008,19 @@ function estimateContentHtml(r) {
     .detail-doc .section { margin: 12px 0 6px; }
     .detail-doc table.detail-grid { table-layout: fixed; width: 100%; }
     .detail-doc .estimate-counts { font-size: 9.5pt; margin: 0 0 2px; }
-    .spot-doc .amount-sub { display: block; font-size: 9pt; font-weight: normal; margin-top: 2px; }
+    .spot-doc .amount-sub { display: block; font-size: 9pt; font-weight: normal; color: #000; margin-top: 2px; }
   </style>
   <div class="spot-doc">${spotDocStyle()}
-  <div class="title">見積書</div>
+  <div class="title">${signing ? '料金計算明細' : '見積書'}</div>
   <table class="doc-header">
     <tr><td class="doc-client"><div class="spot-client-name">${r.clientName || '　　　　　　　　　　　　'} 御中</div></td><td></td></tr>
-    <tr><td class="doc-client"><div class="doc-lead">下記のとおりお見積りいたします。</div>
-        <div class="amount-box"><span class="amount-label">お見積り額（月額）</span><span class="amount-value">${t.total.toLocaleString()}円</span><span class="amount-sub">税抜小計 ${t.subtotal.toLocaleString()}円</span></div></td>
-        <td class="doc-office">発行日：${fmt(today)}<br>有効期限：${fmt(expiry)}<br>${officeInfoHtml()}</td>
+    <tr><td class="doc-client">${signing ? '' : '<div class="doc-lead">下記のとおりお見積りいたします。</div>'}
+        <div class="amount-box"><span class="amount-label">${signing ? 'お振替月額' : 'お見積り額（月額）'}</span><span class="amount-value">${t.total.toLocaleString()}円</span><span class="amount-sub">税抜小計 ${t.subtotal.toLocaleString()}円</span></div></td>
+        <td class="doc-office">発行日：${fmt(today)}<br>${signing ? '' : '有効期限：' + fmt(expiry) + '<br>'}${officeInfoHtml()}</td>
     </tr>
   </table>
   </div>
-  ${detailBreakdownHtml(r).replace('<div class="section">計算根拠</div>', '<div class="section">計算根拠</div><div class="estimate-counts">' + counts + '</div>')}
+  ${detailBreakdownHtml(r).replace('<div class="section">内訳</div>', '<div class="section">内訳</div><div class="estimate-counts">' + counts + '</div>')}
   ${detailTotalHtml(r)}
   <div style="font-size:9pt; color:#000; margin-top:6px;">
     ※表示額は月額です。口座振替はサービス提供翌月22日（休日の場合は後日）<br>
@@ -1575,7 +1578,8 @@ function printSigningSet() {
   if (!contractHtml) { alert('契約書を生成できる契約内容を選択してください'); return; }
   const pageBreak = '<div class="page-break"></div>';
   const setABaseLabel = r.hasA ? (r.aBase.toLocaleString() + '円') : '20,000円〜';
-  const html = contractHtml + pageBreak +
+  // 締結用セット：料金計算明細（内訳つき1枚）→ 契約書 → 料金表（2026-12-25）
+  const html = estimateContentHtml(r, true) + pageBreak + contractHtml + pageBreak +
     feeTableSectionStyle() + feeTableSectionHtml(setABaseLabel);
   printHTML(html, buildPrintTitle('業務委託契約書', r.clientName));
 }
