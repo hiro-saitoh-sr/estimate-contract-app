@@ -1002,8 +1002,9 @@ function detailTotalHtml(r) {
 }
 // ========== 見積書 ==========
 // signing=true：締結用セット先頭の「料金計算明細」（2026-12-25）。見積書と同じレイアウトで、タイトルを「料金計算明細」、
-// 有効期限と「下記のとおりお見積りいたします。」を出さず、枠の見出しを「お振替月額」にする。表の縮小率を見積書と
-// そろえるため、2行は削除せず空白の行（.fit-hidden）として同じ高さを残す。
+// 有効期限と「下記のとおりお見積りいたします。」を出さず（行ごと詰め、宛名の直下に枠を置く）、枠の見出しを「お振替月額」にする。
+// 上部が低い分、表の縮小率は見積書より大きくなる（2026-12-25）。
+// 上部の余白（タイトル下・枠の上下・ヘッダーと「内訳」見出しの間）は見積書専用に詰める（.detail-doc配下だけ、スポット書類は無変更）。
 // 上部（タイトル・宛名・枠・有効期限・右上の発行者ブロック）は縮小せず原寸（右上は10pt）。縮小は「内訳」見出し以降の
 // .fit-body だけ（2026-12-25）。有効期限は右上ではなく、お見積り額の枠の下（枠の左端にそろえる）に置く。
 function estimateContentHtml(r, signing = false) {
@@ -1032,18 +1033,22 @@ function estimateContentHtml(r, signing = false) {
     .detail-doc .section { margin: 12px 0 6px; }
     .detail-doc table.detail-grid { table-layout: fixed; width: 100%; }
     .detail-doc table.detail-grid td, .detail-doc table.detail-grid th { white-space: nowrap; }
-    .detail-doc .fit-hidden { visibility: hidden; }
     .detail-doc .estimate-counts { font-size: 9.5pt; margin: 0 0 2px; }
     .spot-doc .amount-sub { display: block; font-size: 9pt; font-weight: normal; color: #000; margin-top: 2px; }
-    .detail-doc .estimate-expiry { font-size: 10pt; margin-top: 6px; }
+    .detail-doc .estimate-expiry { font-size: 10pt; margin-top: 3px; }
+    .detail-doc .spot-doc .title { margin-bottom: 6px; }
+    .detail-doc .spot-doc .doc-lead { margin-top: 4px; }
+    .detail-doc .spot-doc .amount-box { margin-top: 4px; }
+    .detail-doc .spot-doc .doc-header { margin-bottom: 0; }
+    .detail-doc .fit-body > .section:first-child { margin-top: 4px !important; }
   </style>
   <div class="spot-doc">${spotDocStyle()}
   <div class="title">${signing ? '料金計算明細' : '見積書'}</div>
   <table class="doc-header">
     <tr><td class="doc-client"><div class="spot-client-name">${r.clientName || '　　　　　　　　　　　　'} 御中</div></td><td></td></tr>
-    <tr><td class="doc-client"><div class="doc-lead${signing ? ' fit-hidden' : ''}">${signing ? '　' : '下記のとおりお見積りいたします。'}</div>
+    <tr><td class="doc-client">${signing ? '' : '<div class="doc-lead">下記のとおりお見積りいたします。</div>'}
         <div class="amount-box"><span class="amount-label">${signing ? 'お振替月額' : 'お見積り額（月額）'}</span><span class="amount-value">${t.total.toLocaleString()}円</span><span class="amount-sub">税抜小計 ${t.subtotal.toLocaleString()}円</span></div>
-        <div class="estimate-expiry${signing ? ' fit-hidden' : ''}">${signing ? '　' : '有効期限：' + fmt(expiry)}</div></td>
+        ${signing ? '' : '<div class="estimate-expiry">有効期限：' + fmt(expiry) + '</div>'}</td>
         <td class="doc-office">発行日：${fmt(today)}<br>${officeInfoHtml()}</td>
     </tr>
   </table>
