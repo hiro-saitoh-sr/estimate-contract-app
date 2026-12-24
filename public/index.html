@@ -761,13 +761,46 @@ function formatYearMonth(value) {
 }
 
 // ========== 印刷共通 ==========
+// 用紙の余白（mm）。[上下, 左右]。printHTML()の@pageと、1ページに収める処理（.fit-page）の高さ計算で共用する。
+const PRINT_PAGE_MARGIN_MM = { standard: [18, 14], feeTableSingle: [12, 12] };
+// 見積書・料金計算明細（.fit-page）を必ず1ページに収める（2026-12-24）。印刷ウィンドウ内で実行する。
+// ①要素の幅を印刷時の本文幅に固定して高さを測り、収まらなければ余白を段階的に詰める（fit-l1〜fit-l3、文字サイズは無変更）。
+// ②それでも収まらなければ、要素全体をCSSのzoomで収まる倍率まで縮小する。収まるときは何もしない。
+function fitPageScript(marginMm) {
+  return `<script>(function(){
+  var MM = 96 / 25.4, V = ${marginMm[0]}, H = ${marginMm[1]};
+  var availH = (297 - 2 * V) * MM * 0.985, availW = (210 - 2 * H) * MM;
+  function fitAll() {
+    document.querySelectorAll('.fit-page').forEach(function(el){
+      el.classList.remove('fit-l1','fit-l2','fit-l3'); el.style.zoom = ''; el.style.width = availW + 'px';
+      var levels = ['', 'fit-l1', 'fit-l2', 'fit-l3'], lv = '';
+      for (var i = 0; i < levels.length; i++) {
+        if (levels[i]) el.classList.add(levels[i]);
+        lv = levels[i];
+        if (el.getBoundingClientRect().height <= availH) break;
+      }
+      var z = 1, h = el.getBoundingClientRect().height;
+      for (var k = 0; k < 6 && h > availH; k++) {
+        z = z * availH / h * 0.995;
+        el.style.zoom = z; el.style.width = (availW / z) + 'px';
+        h = el.getBoundingClientRect().height;
+      }
+      el.setAttribute('data-fit', (lv || 'l0') + ' zoom=' + z.toFixed(4) + ' h=' + Math.round(h) + '/' + Math.round(availH));
+    });
+  }
+  fitAll();
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitAll);
+  window.addEventListener('beforeprint', fitAll);
+})();<\/script>`;
+}
 function printHTML(html, title = '見積書・契約書') {
+  const margin = PRINT_PAGE_MARGIN_MM.standard;
   const w = window.open('', '_blank');
   w.document.write(`<!DOCTYPE html><html lang="ja"><head><meta charset="UTF-8">
   <title>${title}</title>
   <style>
     body { font-family: 'Yu Gothic', 'Meiryo', 'Yu Mincho', serif; margin: 0; padding: 0; font-size: 10.5pt; line-height: 1.7; color: #000; background: #fff; }
-    @page { size: A4; margin: 18mm 14mm; }
+    @page { size: A4; margin: ${margin[0]}mm ${margin[1]}mm; }
     @media print { body { print-color-adjust: exact; -webkit-print-color-adjust: exact; } }
     table { width: 100%; border-collapse: collapse; margin: 8px 0 12px; page-break-inside: auto; }
     tr { page-break-inside: avoid; page-break-after: auto; }
@@ -805,9 +838,18 @@ function printHTML(html, title = '見積書・契約書') {
     .amount-value { display:inline-block; font-size:22pt; line-height:1.1; color:#000; font-weight:bold; letter-spacing:0.02em; border-bottom:2px solid #000; padding-bottom:2px; }
     .doc-note { display:block; margin-top:9px; font-size:9.5pt; color:#000; line-height:1.5; }
     .doc-detail-table { margin-top: 18px; }
+    .fit-page { display: flow-root; }
+    .fit-page.fit-l1 table:not(.doc-header) th, .fit-page.fit-l1 table:not(.doc-header) td { padding-top: 4px !important; padding-bottom: 4px !important; }
+    .fit-page.fit-l1 .section { margin: 10px 0 5px !important; }
+    .fit-page.fit-l2 table:not(.doc-header) th, .fit-page.fit-l2 table:not(.doc-header) td { padding-top: 2px !important; padding-bottom: 2px !important; }
+    .fit-page.fit-l2 .section { margin: 8px 0 4px !important; padding-top: 3px !important; padding-bottom: 3px !important; }
+    .fit-page.fit-l2 table { margin-top: 4px !important; margin-bottom: 6px !important; }
+    .fit-page.fit-l3 table:not(.doc-header) th, .fit-page.fit-l3 table:not(.doc-header) td { padding-top: 1px !important; padding-bottom: 1px !important; line-height: 1.35 !important; }
+    .fit-page.fit-l3 .title { margin-bottom: 8px !important; }
   </style>
   </head><body>
   ${html}
+  ${html.indexOf('fit-page') >= 0 ? fitPageScript(margin) : ''}
   <script>setTimeout(()=>window.print(),800);<\/script>
   </body></html>`);
   w.document.close();
@@ -855,7 +897,7 @@ function detailBreakdownHtml(r) {
   let html = '<div class="section">計算根拠</div>';
   if (r.hasA) {
     const empPrice = calcStepPrice(r.emp, ROMU_RATES);
-    html += '<table class="detail-block"><tr><th colspan="4">A. 労務サポート契約</th></tr>' +
+    html += '<table><tr><th colspan="4">A. 労務サポート契約</th></tr>' +
       '<tr><td>基本料</td><td class="right">1社</td><td class="right">' + r.aBase.toLocaleString() + '円</td><td class="right">' + r.aBase.toLocaleString() + '円</td></tr>' +
       '<tr><th>従業員数単価</th><th class="right">人数</th><th class="right">単価</th><th class="right">金額</th></tr>' +
       stepBreakdownRowsHtml(r.emp, ROMU_RATES) +
@@ -863,7 +905,7 @@ function detailBreakdownHtml(r) {
   }
   if (r.hasB) {
     const empPrice = calcStepPrice(r.payroll, KYUYO_RATES);
-    html += '<table class="detail-block"><tr><th colspan="4">B. 給与計算サポート契約</th></tr>' +
+    html += '<table><tr><th colspan="4">B. 給与計算サポート契約</th></tr>' +
       '<tr><th>給与計算人数単価</th><th class="right">人数</th><th class="right">単価</th><th class="right">金額</th></tr>' +
       stepBreakdownRowsHtml(r.payroll, KYUYO_RATES) +
       '<tr><td colspan="3" class="right bold">B 小計</td><td class="right bold">' + empPrice.toLocaleString() + '円</td></tr></table>';
@@ -873,7 +915,7 @@ function detailBreakdownHtml(r) {
     const baseLabel = r.hasA ? 'A契約あり基本料' : 'A契約なし基本料';
     const cRates = r.serviceCType === 'withB' ? SHOGUU_RATES_B : (r.serviceCType === 'consultation' ? SHOGUU_RATES_CONSULTATION : SHOGUU_RATES);
     const empPrice = calcStepPrice(r.empC, cRates);
-    html += '<table class="detail-block"><tr><th colspan="4">C. 処遇改善加算サポート契約</th></tr>' +
+    html += '<table><tr><th colspan="4">C. 処遇改善加算サポート契約</th></tr>' +
       '<tr><td>' + baseLabel + '</td><td class="right">1社</td><td class="right">' + base1.toLocaleString() + '円</td><td class="right">' + base1.toLocaleString() + '円</td></tr>' +
       '<tr><td>集計・根拠資料作成料</td><td class="right">1社</td><td class="right">10,000円</td><td class="right">10,000円</td></tr>' +
       '<tr><th>処遇改善対象人数単価（' + getShoguuRateLabel(r.hasB) + '）</th><th class="right">人数</th><th class="right">単価</th><th class="right">金額</th></tr>' +
@@ -891,7 +933,7 @@ function detailBreakdownHtml(r) {
   });
   if (optionItems.length > 0) {
     const optionRows = optionItems.map(item => '<tr><td>' + item.label + '</td><td class="right">' + item.amount.toLocaleString() + '円</td></tr>').join('');
-    html += ((r.hasA || r.hasB || r.hasC) ? '<div class="page-break"></div>' : '') +
+    html +=
       '<table><tr><th colspan="2">システム関連料金</th></tr>' +
       '<tr><th>項目</th><th class="right">金額（税抜）</th></tr>' +
       optionRows +
@@ -931,8 +973,9 @@ function estimateContentHtml(r) {
   const expiry = new Date(today); expiry.setDate(expiry.getDate() + 10);
   const fmt = d => `${d.getFullYear()}年${d.getMonth()+1}月${d.getDate()}日`;
 
-  const itemRowHtml = i => `<tr><td>${i.label}</td><td class="right">${i.amount.toLocaleString()}円</td></tr>`;
-  let rows = r.items.map(itemRowHtml).join('');
+  let rows = r.items.map(i =>
+    `<tr><td>${i.label}</td><td class="right">${i.amount.toLocaleString()}円</td></tr>`
+  ).join('');
 
   const { discount, subtotal, tax, gensen, total } = discountedTotals(r);
   const discountRows = discountRowsHtml(r, discount);
@@ -941,55 +984,25 @@ function estimateContentHtml(r) {
     ? '<div class="section-note">［備考］</div><p>' + escapeHtml(note).replace(/\r?\n/g, '<br>') + '</p>'
     : '';
 
-  // 明細表。項目行（割引行を含む）が12行以下なら従来どおり（1ページに収まる）。13行以上のときは（2026-12-24）、
-  // ①行の上下パディングを段階的に詰め（13行：5px、14行以上：3px。文字サイズは無変更）、
-  // ②表を2つに分けて、項目行の最後の3行＋割引行＋小計・消費税・源泉所得税・金額の行＋注釈を1つのかたまり
-  //   （.est-keep、分割しない）にする。2ページになる場合も最終金額だけが次ページに送られないようにするため。
-  const rowCount = r.items.length + (discount > 0 ? 2 : 0);
-  const totalRowsHtml = `
+  // 見積書は必ず1ページ（.fit-page、printHTML()内のfitPageScript()で余白を詰め、必要なら縮小、2026-12-24）。
+  const tableHtml = `
+  <table style="margin-bottom:4px;">
+    <tr><th>サービス内容</th><th style="width:150px;" class="right">月額（税抜）</th></tr>
+    ${rows}
     ${discountRows}
     <tr><td class="right bold">小計（税抜）</td><td class="right bold">${subtotal.toLocaleString()}円</td></tr>
     <tr><td class="right">消費税（10%）</td><td class="right">${tax.toLocaleString()}円</td></tr>
     <tr><td class="right">源泉所得税</td><td class="right">△${gensen.toLocaleString()}円</td></tr>
-    <tr class="total-row"><td class="right bold">金額(月次報酬)</td><td class="right bold">${total.toLocaleString()}円</td></tr>`;
-  const notesHtml = `
+    <tr class="total-row"><td class="right bold">金額(月次報酬)</td><td class="right bold">${total.toLocaleString()}円</td></tr>
+  </table>
   <div style="font-size:9pt; color:#000; margin-top:6px;">
     ※表示額は月額です。口座振替はサービス提供翌月22日（休日の場合は後日）<br>
     ※手続き費用は別途手続き料金表に基づきご請求いたします
   </div>`;
-  let tableHtml;
-  if (rowCount <= 12) {
-    tableHtml = `
-  <table style="margin-bottom:4px;">
-    <tr><th>サービス内容</th><th style="width:150px;" class="right">月額（税抜）</th></tr>
-    ${rows}${totalRowsHtml}
-  </table>${notesHtml}`;
-  } else {
-    const pad = rowCount <= 13 ? 5 : 3;
-    const cols = '<colgroup><col><col style="width:150px;"></colgroup>';
-    const keepCount = Math.min(3, r.items.length);
-    const headItems = r.items.slice(0, r.items.length - keepCount).map(itemRowHtml).join('');
-    const tailItems = r.items.slice(r.items.length - keepCount).map(itemRowHtml).join('');
-    tableHtml = `
-  <style>
-    .est-compact th, .est-compact td { padding-top: ${pad}px; padding-bottom: ${pad}px; }
-    .est-keep { page-break-inside: avoid; break-inside: avoid; }
-    .est-keep table tr:first-child td { border-top: none; }
-  </style>
-  <table class="est-compact" style="margin-bottom:0;">${cols}
-    <tr><th>サービス内容</th><th class="right">月額（税抜）</th></tr>
-    ${headItems}
-  </table>
-  <div class="est-keep">
-  <table class="est-compact" style="margin-top:0; margin-bottom:4px;">${cols}
-    ${tailItems}${totalRowsHtml}
-  </table>${notesHtml}
-  </div>`;
-  }
 
   // ヘッダーはスポットの書類と同じ配置（2026-12-24）：宛名の下に線、その下に左寄せの「下記のとおり〜」、
   // 右上ブロックは「下記のとおり〜」の行の高さから。.spot-doc（spotDocStyle()）はタイトルとヘッダーだけに効かせる。
-  return `
+  return `<div class="fit-page">
   <div class="spot-doc">${spotDocStyle()}
   <div class="title">見積書</div>
   <table class="doc-header">
@@ -999,7 +1012,7 @@ function estimateContentHtml(r) {
     </tr>
   </table>
   </div>${tableHtml}
-  ${noteHtml}`;
+  ${noteHtml}</div>`;
 }
 function printEstimate() {
   if (!validateMonthlyOutput('estimate')) return;
@@ -1012,12 +1025,11 @@ function printEstimate() {
 function detailContentHtml(r) {
   const fmt = d => `${d.getFullYear()}年${d.getMonth()+1}月${d.getDate()}日`;
 
-  // A・B・Cの各表（.detail-block）はページをまたいで分割しない。段階が3つまでならA・B・Cが1ページ目に
-  // 収まるよう、この書類だけ表のセル上下パディングと見出しの余白を詰める（文字サイズは無変更、2026-12-24）。
+  // 料金計算明細は必ず1ページ（.fit-page、printHTML()内のfitPageScript()で余白を詰め、必要なら縮小、2026-12-24）。
+  // 基本の余白はこの書類だけ表のセル上下パディングと見出しの余白を少し詰めたもの（文字サイズは無変更）。
   return `
-  <div class="detail-doc">
+  <div class="detail-doc fit-page">
   <style>
-    .detail-doc .detail-block { page-break-inside: avoid; break-inside: avoid; }
     .detail-doc table:not(.info-table) th, .detail-doc table:not(.info-table) td { padding-top: 5px; padding-bottom: 5px; }
     .detail-doc .section { margin: 12px 0 6px; }
   </style>
@@ -1538,7 +1550,7 @@ function feeTableSectionHtml(aBaseLabel, includeABaseNote) {
 function printFeeTable() {
   // 単体出力は1ページの余白も専用（2ページ以内に収めるため）
   // 単体の料金表は入力値と連動させず、固定表記「20,000円〜」を表示し、基本料に関する注釈を追加する
-  const feeTablePageStyle = `<style>@page { size: A4; margin: 12mm 12mm !important; }</style>`;
+  const feeTablePageStyle = `<style>@page { size: A4; margin: ${PRINT_PAGE_MARGIN_MM.feeTableSingle[0]}mm ${PRINT_PAGE_MARGIN_MM.feeTableSingle[1]}mm !important; }</style>`;
   printHTML(feeTablePageStyle + feeTableSectionStyle() + feeTableSectionHtml('20,000円〜', true), buildPrintTitle('料金表', '', false));
 }
 
