@@ -766,7 +766,7 @@ function printHTML(html, title = '見積書・契約書') {
   w.document.write(`<!DOCTYPE html><html lang="ja"><head><meta charset="UTF-8">
   <title>${title}</title>
   <style>
-    body { font-family: 'Yu Gothic', 'Meiryo', 'Yu Mincho', serif; margin: 0; padding: 0; font-size: 10.5pt; line-height: 1.7; color: #222; background: #fff; }
+    body { font-family: 'Yu Gothic', 'Meiryo', 'Yu Mincho', serif; margin: 0; padding: 0; font-size: 10.5pt; line-height: 1.7; color: #000; background: #fff; }
     @page { size: A4; margin: 18mm 14mm; }
     @media print { body { print-color-adjust: exact; -webkit-print-color-adjust: exact; } }
     table { width: 100%; border-collapse: collapse; margin: 8px 0 12px; page-break-inside: auto; }
@@ -777,14 +777,14 @@ function printHTML(html, title = '見積書・契約書') {
     .right { text-align: right; white-space: nowrap; }
     .bold { font-weight: bold; }
     .title { font-family: 'Yu Mincho', 'MS Mincho', serif; font-size: 20pt; font-weight: bold; text-align: center; margin: 2px 0 20px; color: #000; letter-spacing: 0; }
-    .subtitle { font-size: 11pt; text-align: center; margin-bottom: 18px; color: #444; }
+    .subtitle { font-size: 11pt; text-align: center; margin-bottom: 18px; color: #000; }
     .info-table { border: none; margin-bottom: 18px; }
     .info-table td { border: none; padding: 3px 8px; background: #fff !important; }
     .section { margin: 18px 0 8px; padding: 6px 8px 5px; font-weight: bold; color: #000; background: none; border-left: none; border-bottom: 1px solid #222; page-break-after: avoid; break-after: avoid; }
-    .section-note { margin: 18px 0 8px; padding: 4px 2px; font-weight: bold; font-style: italic; color: #333; border-top: 1px dashed #555; border-bottom: 1px dashed #555; page-break-after: avoid; }
+    .section-note { margin: 18px 0 8px; padding: 4px 2px; font-weight: bold; font-style: italic; color: #000; border-top: 1px dashed #555; border-bottom: 1px dashed #555; page-break-after: avoid; }
     .total-row td { background: #fff !important; color: #000; font-weight: bold; font-size: 11.5pt; border-top: 2px solid #000; border-bottom: 2px solid #000; }
-    .discount-row td { background: #fff !important; color: #222; font-weight: normal; }
-    .discount-row strong { color: #222; font-weight: normal; }
+    .discount-row td { background: #fff !important; color: #000; font-weight: normal; }
+    .discount-row strong { color: #000; font-weight: normal; }
     .footer { margin-top: 32px; }
     .signature-section { page-break-inside: avoid; break-inside: avoid; margin-top: 28px; }
     .sign-table { width: 68%; margin-left: auto; border-collapse: collapse; page-break-inside: avoid; break-inside: avoid; }
@@ -793,17 +793,17 @@ function printHTML(html, title = '見積書・契約書') {
     .page-break { break-before: page; page-break-before: always; height: 0; }
     h2 { font-size: 14pt; color: #000; }
     p { margin: 6px 0; }
-    strong { color: #222; }
+    strong { color: #000; }
     .doc-header { width:100%; border-collapse:separate; border-spacing:0; margin: 4px 0 18px; }
     .doc-header td { border:none; background:#fff !important; padding:0; vertical-align:top; }
     .doc-client { width:52%; padding-right:18px !important; }
-    .doc-office { width:48%; text-align:right; font-size:9.4pt; line-height:1.55; color:#222; }
+    .doc-office { width:48%; text-align:right; font-size:9.4pt; line-height:1.55; color:#000; }
     .receipt-office { padding-top: 10px !important; line-height: 1.65; }
-    .doc-lead { margin-top:18px; font-size:10.5pt; font-weight:normal; color:#222; }
+    .doc-lead { margin-top:18px; font-size:10.5pt; font-weight:normal; color:#000; }
     .amount-box { display:inline-block; min-width:250px; margin-top:14px; padding:0 0 4px; background:transparent; }
     .amount-label { display:block; font-size:12.5pt; color:#000; font-weight:bold; letter-spacing:0.04em; margin-bottom:2px; }
     .amount-value { display:inline-block; font-size:22pt; line-height:1.1; color:#000; font-weight:bold; letter-spacing:0.02em; border-bottom:2px solid #000; padding-bottom:2px; }
-    .doc-note { display:block; margin-top:9px; font-size:9.5pt; color:#222; line-height:1.5; }
+    .doc-note { display:block; margin-top:9px; font-size:9.5pt; color:#000; line-height:1.5; }
     .doc-detail-table { margin-top: 18px; }
   </style>
   </head><body>
@@ -968,7 +968,7 @@ function estimateContentHtml(r) {
     <tr><td class="right">源泉所得税</td><td class="right">△${gensen.toLocaleString()}円</td></tr>
     <tr class="total-row"><td class="right bold">金額(月次報酬)</td><td class="right bold">${total.toLocaleString()}円</td></tr>
   </table>
-  <div style="font-size:9pt; color:#444; margin-top:6px;">
+  <div style="font-size:9pt; color:#000; margin-top:6px;">
     ※表示額は月額です。口座振替はサービス提供翌月22日（休日の場合は後日）<br>
     ※手続き費用は別途手続き料金表に基づきご請求いたします
   </div>
@@ -1408,7 +1408,7 @@ function monthlyFeeTableHtml(aBaseLabel, includeABaseNote) {
     '<tr><td>給与計算委託あり</td><td class="right">50円/名</td></tr>' +
     '<tr><td>相談のみ</td><td class="right">100円/名</td></tr></table>' +
     '<table class="fee-grid" style="margin-top:8px;">' + FEE_GRID_COLS2 + '<tr><th>処遇改善対象人数</th><th class="right">人数単価（段階計算）</th></tr>' + rateRowsHtml(SHOGUU_RATES) + '</table>' +
-    '<div style="margin-top:12px; font-size:9pt; color:#444;">※従業員単価は段階計算です。例：21名の場合、1～20名単価と21名以降の単価を組み合わせて計算します。<br>※処遇改善対象人数単価は、段階計算（通常）、給与計算委託あり（一律）、相談のみ（一律）のいずれかを適用します。<br>※表示額は税抜きです。消費税が別途かかります。源泉所得税は報酬額（税抜）を基準に計算します。' +
+    '<div style="margin-top:12px; font-size:9pt; color:#000;">※従業員単価は段階計算です。例：21名の場合、1～20名単価と21名以降の単価を組み合わせて計算します。<br>※処遇改善対象人数単価は、段階計算（通常）、給与計算委託あり（一律）、相談のみ（一律）のいずれかを適用します。<br>※表示額は税抜きです。消費税が別途かかります。源泉所得税は報酬額（税抜）を基準に計算します。' +
     (includeABaseNote ? '<br>※労務サポート基本料は業務内容・契約内容により異なります。詳細はお見積書をご確認ください。' : '') +
     '<br>※給与計算ソフトについてはご希望に応じてご相談ください。' +
     '</div>' +
@@ -1417,16 +1417,16 @@ function monthlyFeeTableHtml(aBaseLabel, includeABaseNote) {
     '<div class="title">システム関連料金</div>' +
     '<div style="text-align:right; margin-bottom:12px;">社会保険労務士齊藤事務所<br>' + feeTableAsOfDateText() + '</div>' +
     '<table class="fee-grid">' + FEE_GRID_COLS2 + '<tr><th>項目</th><th class="right">月額・年額報酬（税抜）</th></tr>' + officeRows + '</table>' +
-    '<div style="margin-top:12px; font-size:9pt; color:#444;">※システム関連料金のうち、従業員数に応じて計算される項目は、その月に登録された従業員数の最大人数で計算するため、月ごとに請求額が変わります。<br>※オフィスステーションの操作に関するお問い合わせは、コールセンターをご利用ください（当事務所経由でご契約の場合は無料）。当事務所でのお問い合わせ対応をご希望の場合は、別途月額5,000円/社となります。' +
+    '<div style="margin-top:12px; font-size:9pt; color:#000;">※システム関連料金のうち、従業員数に応じて計算される項目は、その月に登録された従業員数の最大人数で計算するため、月ごとに請求額が変わります。<br>※オフィスステーションの操作に関するお問い合わせは、コールセンターをご利用ください（当事務所経由でご契約の場合は無料）。当事務所でのお問い合わせ対応をご希望の場合は、別途月額5,000円/社となります。' +
     '</div>' +
     // 導入サポート（オフィスステーション導入時の単発費用、税抜表示）。計算用の値はスポット手続きの PROCEDURE_FEES と同じ
     '<h2 style="font-size:13pt; margin:14px 0 8px; color:#000; border-bottom:1px solid #222; padding-bottom:4px;">導入サポート</h2>' +
-    '<div style="font-size:9pt; color:#444;">金額はすべて税抜です</div>' +
+    '<div style="font-size:9pt; color:#000;">金額はすべて税抜です</div>' +
     '<table class="fee-grid">' + FEE_GRID_COLS3 + '<tr><th>サービス</th><th class="right">労務サポート契約あり</th><th class="right">労務サポート契約なし</th></tr>' +
     '<tr><td>オフィスステーション労務導入サポート</td><td class="right">50,000円</td><td class="right">100,000円</td></tr>' +
     '<tr><td>オフィスステーション勤怠導入サポート</td><td class="right">300,000円</td><td class="right">600,000円</td></tr>' +
     '<tr><td>オフィスステーション給与導入サポート</td><td class="right">400,000円</td><td class="right">800,000円</td></tr></table>' +
-    '<div style="margin-top:12px; font-size:9pt; color:#444;">※導入後3か月間、担当者が伴走いたします。従業員数がおおむね50人以下の企業様を対象とし、50人を超える場合は、ご相談のうえ個別にご案内します。' +
+    '<div style="margin-top:12px; font-size:9pt; color:#000;">※導入後3か月間、担当者が伴走いたします。従業員数がおおむね50人以下の企業様を対象とし、50人を超える場合は、ご相談のうえ個別にご案内します。' +
     '<br>※勤怠導入サポートは、変形労働時間制の場合は別途お見積りとなります。</div>';
 }
 function feeTableBodyHtml(aBaseLabel, includeABaseNote) {
@@ -1480,7 +1480,7 @@ function feeTableBodyHtml(aBaseLabel, includeABaseNote) {
     '<div class="title">手続き料金表</div>' +
     '<div style="text-align:right; margin-bottom:12px;">社会保険労務士齊藤事務所<br>' + feeTableAsOfDateText() + '</div>' +
     '<table><tr><th>関係法令</th><th>手続き名</th><th class="right">継続契約あり</th><th class="right">スポット価格</th></tr>' + body + '</table>' +
-    '<div style="margin-top:12px; font-size:9pt; color:#444;">※表示額は税抜きです。消費税が別途かかります。<br>※継続契約ありは月次顧問契約（労務サポート契約）をご締結のお客様への価格です。<br>※人数が多い場合は1名あたりの加算料金が適用される場合があります。詳しくはお問い合わせください。<br>※一覧にない手続きについても対応できる場合がございます。お気軽にご相談ください。<br>※料金は案件の難易度・複雑さにより別途お見積りとなる場合があります。<br>社会保険労務士齊藤事務所　TEL：03-6325-1208</div>';
+    '<div style="margin-top:12px; font-size:9pt; color:#000;">※表示額は税抜きです。消費税が別途かかります。<br>※継続契約ありは月次顧問契約（労務サポート契約）をご締結のお客様への価格です。<br>※人数が多い場合は1名あたりの加算料金が適用される場合があります。詳しくはお問い合わせください。<br>※一覧にない手続きについても対応できる場合がございます。お気軽にご相談ください。<br>※料金は案件の難易度・複雑さにより別途お見積りとなる場合があります。<br>社会保険労務士齊藤事務所　TEL：03-6325-1208</div>';
 }
 // 料金表（月次報酬一覧・システム関連料金・手続き料金表）専用：単体出力・セット出力の両方で共通のスタイルを適用する
 function feeTableSectionStyle() {
@@ -1905,9 +1905,12 @@ function spotDocumentHtml(kind) {
   const subjectHtml = subject ? '<div class="spot-subject">件名：' + escapeHtml(subject) + '</div>' : '';
   return '<div class="spot-doc">' + spotDocStyle() +
     '<div class="title">' + heading + '</div>' +
+    // 宛名・件名の行（1行目）と、「下記のとおり〜」以降＋右上ブロックの行（2行目）に分け、
+    // 右上ブロックの先頭を「下記のとおり〜」の行の高さにそろえる（2026-12-24）。
     '<table class="doc-header"><tr>' +
     '<td class="doc-client"><div class="spot-client-name">' + (r.clientName || '　　　　　　　　　　　　') + ' 御中</div>' +
-    subjectHtml +
+    subjectHtml + '</td><td></td></tr><tr>' +
+    '<td class="doc-client">' +
     '<div class="doc-lead">' + lead + '</div>' +
     '<div class="amount-box"><span class="amount-label">' + amountLabel + '</span><span class="amount-value">' + r.total.toLocaleString() + '円</span></div>' +
     (amountNote ? '<span class="doc-note">' + amountNote + '</span>' : '') + '</td>' +
@@ -1932,8 +1935,8 @@ function spotDocStyle() {
   return `<style>
     .spot-doc .title { font-size: 22pt; margin: 0 0 10px; }
     .spot-doc .spot-client-name { font-size: 13.5pt; font-weight: bold; color: #000; border-bottom: 1px solid #222; padding-bottom: 6px; }
-    .spot-doc .spot-subject { margin-top: 6px; font-size: 10.5pt; color: #222; }
-    .spot-doc .doc-office { font-size: 10pt; }
+    .spot-doc .spot-subject { margin-top: 6px; font-size: 10.5pt; color: #000; }
+    .spot-doc .doc-office { font-size: 10pt; padding-top: 10px !important; }
     .spot-doc .doc-lead { margin-top: 10px; }
     .spot-doc .doc-header { margin: 0 0 8px; }
     .spot-doc .doc-detail-table { margin-top: 8px; margin-bottom: 0; }
@@ -1941,13 +1944,13 @@ function spotDocStyle() {
     .spot-doc .amount-label { display: block; font-size: 11pt; color: #000; font-weight: bold; letter-spacing: 0; margin-bottom: 4px; }
     .spot-doc .amount-value { display: block; font-size: 20pt; line-height: 1.15; color: #000; font-weight: bold; letter-spacing: 0.02em; border-bottom: none; padding-bottom: 0; }
     .spot-doc .doc-detail-table th, .spot-doc .doc-detail-table td { padding: 4px 9px; line-height: 1.45; }
-    .spot-doc .spot-table-note { font-size: 9pt; color: #444; margin-top: 8px; }
+    .spot-doc .spot-table-note { font-size: 9pt; color: #000; margin-top: 8px; }
     .spot-doc .spot-bank { margin-top: 10px; page-break-inside: avoid; break-inside: avoid; }
     .spot-doc .spot-bank-head { display: flex; justify-content: space-between; align-items: baseline; width: 62%; margin-bottom: 2px; }
     .spot-doc .spot-bank-title { font-weight: bold; font-size: 10.5pt; color: #000; }
-    .spot-doc .spot-bank-due { font-size: 10.5pt; color: #222; }
+    .spot-doc .spot-bank-due { font-size: 10.5pt; color: #000; }
     .spot-doc .spot-bank-table { width: 62%; margin: 0; font-size: 10.5pt; }
-    .spot-doc .spot-bank-table td { border: 1px solid #555; color: #222; background: #fff !important; padding: 3px 9px; line-height: 1.5; }
+    .spot-doc .spot-bank-table td { border: 1px solid #555; color: #000; background: #fff !important; padding: 3px 9px; line-height: 1.5; }
     .spot-doc .spot-bank-table td.spot-bank-label { width: 90px; }
     .spot-doc .section-note { margin: 12px 0 4px; }
   </style>`;
