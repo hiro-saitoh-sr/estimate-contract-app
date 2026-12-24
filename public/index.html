@@ -1851,15 +1851,29 @@ function removeSpotItem(index) {
   renderSpotItems();
 }
 function calcSpot() { summarizeSpotItems(); renderSpotItems(); }
-function officeInfoHtml(includeBank = true) {
-  const base = '社会保険労務士齊藤事務所<br>' +
-    '<span style="white-space:nowrap; font-size:9.5pt;">〒174-0072 東京都板橋区南常盤台1-22-7-402</span><br>' +
-    'TEL：03-6325-1208<br>';
-  const bank = includeBank ?
-    '【お振込先】みずほ銀行（東武練馬支店）<br>' +
-    '【口座番号】（普通）3006778<br>' +
-    '【口座名義】社会保険労務士齊藤事務所　齊藤広幸<br>' : '';
-  return base + bank + '登録番号：T5810608915535';
+// スポット帳票の右上ブロック（発行日の下）：事務所名・住所・TEL・登録番号。
+// お振込先は右上には出さず、表の下の専用枠（spotBankBoxHtml()）に表示する（2026-12-24）。
+function officeInfoHtml() {
+  return '社会保険労務士齊藤事務所<br>' +
+    '<span style="white-space:nowrap;">〒174-0072 東京都板橋区南常盤台1-22-7-402</span><br>' +
+    'TEL：03-6325-1208<br>' +
+    '登録番号：T5810608915535';
+}
+// お振込先の口座情報（値は従来の「【お振込先】みずほ銀行（東武練馬支店）／【口座番号】（普通）3006778／
+// 【口座名義】社会保険労務士齊藤事務所　齊藤広幸」をそのまま項目ごとに分けたもの）。
+const SPOT_BANK_ROWS = [
+  ['金融機関', 'みずほ銀行（東武練馬支店）'],
+  ['口座種別', '普通'],
+  ['口座番号', '3006778'],
+  ['口座名義', '社会保険労務士齊藤事務所　齊藤広幸'],
+];
+// 表の下に置くお振込先の枠（見出し「お振込先」＋2列の表）。dueHtmlは見出しの右に置く支払期限。
+function spotBankBoxHtml(dueHtml) {
+  const rows = SPOT_BANK_ROWS.map(([label, value]) =>
+    '<tr><td class="spot-bank-label">' + label + '</td><td' + (label === '口座番号' ? ' class="bold"' : '') + '>' + value + '</td></tr>').join('');
+  return '<div class="spot-bank">' +
+    '<div class="spot-bank-head"><span class="spot-bank-title">お振込先</span>' + (dueHtml ? '<span class="spot-bank-due">' + dueHtml + '</span>' : '') + '</div>' +
+    '<table class="spot-bank-table">' + rows + '</table></div>';
 }
 function addDays(date, days) {
   const d = new Date(date);
@@ -1877,7 +1891,11 @@ function spotDocumentHtml(kind) {
   const note = kind === 'invoice' ? 'お支払期限：' + fmt(addDays(today, 20)) : (kind === 'receipt' ? '但し、スポット手続き報酬として' : 'お見積書の有効期限：' + fmt(addDays(today, 10)));
   const target = r.targetMonth ? '<br>対象年月：' + r.targetMonth : '';
   const officeClass = kind === 'receipt' ? 'doc-office receipt-office' : 'doc-office';
-  const officeHtml = officeInfoHtml(kind !== 'receipt');
+  const officeHtml = officeInfoHtml();
+  // 請求書は支払期限をお振込先の枠の見出し横へ移し、金額枠の下には対象年月だけを残す（対象年月の表示条件は従来どおり）。
+  // お振込先の枠は従来お振込先を表示していた請求書・見積書に出す（領収書は従来どおり無し）。
+  const amountNote = kind === 'invoice' ? target.replace(/^<br>/, '') : note + target;
+  const bankHtml = kind === 'receipt' ? '' : spotBankBoxHtml(kind === 'invoice' ? note : '');
   const itemRows = r.items.map(item => '<tr><td>' + escapeHtml(spotItemName(item)) + '</td><td class="right">' + item.qty + '</td><td class="right">' + item.unit.toLocaleString() + '円</td><td class="right">' + item.amount.toLocaleString() + '円</td></tr>').join('');
   // 任意入力の請求書番号（請求書のみ）・件名（3書類共通）。空欄なら何も表示しない。
   const optionalValue = id => { const el = document.getElementById(id); return ((el && el.value) || '').trim(); };
@@ -1892,7 +1910,7 @@ function spotDocumentHtml(kind) {
     subjectHtml +
     '<div class="doc-lead">' + lead + '</div>' +
     '<div class="amount-box"><span class="amount-label">' + amountLabel + '</span><span class="amount-value">' + r.total.toLocaleString() + '円</span></div>' +
-    '<span class="doc-note">' + note + target + '</span></td>' +
+    (amountNote ? '<span class="doc-note">' + amountNote + '</span>' : '') + '</td>' +
     '<td class="' + officeClass + '">' + invoiceNoHtml + '発行日：' + fmt(today) + '<br>' + officeHtml + '</td>' +
     '</tr></table>' +
     '<table class="doc-detail-table"><tr><th>内容</th><th style="width:70px;" class="right">数量</th><th style="width:110px;" class="right">単価</th><th style="width:130px;" class="right">金額</th></tr>' +
@@ -1903,7 +1921,8 @@ function spotDocumentHtml(kind) {
     '<tr><td colspan="3" class="right">消費税（10%）</td><td class="right">' + r.tax.toLocaleString() + '円</td></tr>' +
     '<tr><td colspan="3" class="right">源泉所得税</td><td class="right">△' + r.withholding.toLocaleString() + '円</td></tr>' +
     '<tr class="total-row"><td colspan="3" class="right bold">合計</td><td class="right bold">' + r.total.toLocaleString() + '円</td></tr></table>' +
-    '<div style="font-size:9pt; color:#555; margin-top:8px;">※表示額は税込です。源泉所得税は報酬額（税抜）を基準に計算しています。</div>' +
+    '<div class="spot-table-note">※表示額は税込です。源泉所得税は報酬額（税抜）を基準に計算しています。</div>' +
+    bankHtml +
     spotEstimateNoteHtml(kind) +
     '</div>';
 }
@@ -1912,23 +1931,34 @@ function spotDocumentHtml(kind) {
 function spotDocStyle() {
   return `<style>
     .spot-doc { color: #222; }
-    .spot-doc .title { font-family: 'Yu Mincho', 'MS Mincho', serif; font-weight: bold; text-align: center; color: #000; letter-spacing: 0; font-size: 22pt; margin: 2px 0 18px; }
+    .spot-doc .title { font-family: 'Yu Mincho', 'MS Mincho', serif; font-weight: bold; text-align: center; color: #000; letter-spacing: 0; font-size: 22pt; margin: 0 0 10px; }
     .spot-doc strong { color: #222; }
     .spot-doc .spot-client-name { font-size: 13.5pt; font-weight: bold; color: #000; border-bottom: 1px solid #222; padding-bottom: 6px; }
-    .spot-doc .spot-subject { margin-top: 8px; font-size: 10.5pt; color: #222; }
-    .spot-doc .doc-office { color: #222; }
-    .spot-doc .doc-lead { color: #222; margin-top: 14px; }
-    .spot-doc .amount-box { display: inline-block; min-width: 280px; margin-top: 10px; padding: 8px 14px; border: 1px solid #222; background: #fff; }
+    .spot-doc .spot-subject { margin-top: 6px; font-size: 10.5pt; color: #222; }
+    .spot-doc .doc-office { color: #222; font-size: 10pt; }
+    .spot-doc .doc-lead { color: #222; margin-top: 10px; }
+    .spot-doc .doc-header { margin: 0 0 8px; }
+    .spot-doc .doc-detail-table { margin-top: 8px; margin-bottom: 0; }
+    .spot-doc .amount-box { display: inline-block; min-width: 280px; margin-top: 8px; padding: 6px 14px; border: 1px solid #222; background: #fff; }
     .spot-doc .amount-label { display: block; font-size: 11pt; color: #000; font-weight: bold; letter-spacing: 0; margin-bottom: 4px; }
     .spot-doc .amount-value { display: block; font-size: 20pt; line-height: 1.15; color: #000; font-weight: bold; letter-spacing: 0.02em; border-bottom: none; padding-bottom: 0; }
-    .spot-doc .doc-note { color: #333; }
-    .spot-doc .doc-detail-table th, .spot-doc .doc-detail-table td { border: 1px solid #555; color: #222; }
+    .spot-doc .doc-note { color: #222; }
+    .spot-doc .doc-detail-table th, .spot-doc .doc-detail-table td { border: 1px solid #555; color: #222; padding: 4px 9px; line-height: 1.45; }
+    .spot-doc .doc-detail-table td.right { color: #222; }
+    .spot-doc .spot-table-note { font-size: 9pt; color: #444; margin-top: 8px; }
+    .spot-doc .spot-bank { margin-top: 10px; page-break-inside: avoid; break-inside: avoid; }
+    .spot-doc .spot-bank-head { display: flex; justify-content: space-between; align-items: baseline; width: 62%; margin-bottom: 2px; }
+    .spot-doc .spot-bank-title { font-weight: bold; font-size: 10.5pt; color: #000; }
+    .spot-doc .spot-bank-due { font-size: 10.5pt; color: #222; }
+    .spot-doc .spot-bank-table { width: 62%; margin: 0; font-size: 10.5pt; }
+    .spot-doc .spot-bank-table td { border: 1px solid #555; color: #222; background: #fff !important; padding: 3px 9px; line-height: 1.5; }
+    .spot-doc .spot-bank-table td.spot-bank-label { width: 90px; }
     .spot-doc .doc-detail-table th { background: #EEEEEE; color: #000; font-weight: bold; }
     .spot-doc .doc-detail-table tr:nth-child(even) td { background: #fff; }
     .spot-doc .doc-detail-table .total-row td { background: #fff !important; color: #000; font-weight: bold; border-top: 2px solid #000; border-bottom: 2px solid #000; }
     .spot-doc .doc-detail-table .discount-row td { background: #fff !important; color: #222; font-weight: normal; }
     .spot-doc .doc-detail-table .discount-row strong { color: #222; font-weight: normal; }
-    .spot-doc .section-note { color: #333; border-top-color: #555; border-bottom-color: #555; }
+    .spot-doc .section-note { color: #333; border-top-color: #555; border-bottom-color: #555; margin: 12px 0 4px; }
   </style>`;
 }
 // スポット見積書のみ末尾に備考を表示する（請求書・領収書には出さない。未入力なら非表示）。
