@@ -787,6 +787,19 @@ function fitPageScript(marginMm) {
         el.style.zoom = z; el.style.width = (availW / z) + 'px';
         h = el.getBoundingClientRect().height;
       }
+      // 表のセル（折り返さない）がはみ出す場合は、収まるまで縮小する
+      function overflowRatio() {
+        var r = 1;
+        el.querySelectorAll('table.detail-grid td, table.detail-grid th').forEach(function(c){
+          if (c.scrollWidth > c.clientWidth + 1) r = Math.min(r, c.clientWidth / c.scrollWidth);
+        });
+        return r;
+      }
+      for (var m = 0, ov = overflowRatio(); m < 6 && ov < 1; m++, ov = overflowRatio()) {
+        z = z * ov * 0.99;
+        el.style.zoom = z; el.style.width = (availW / z) + 'px';
+        h = el.getBoundingClientRect().height;
+      }
       el.setAttribute('data-fit', (lv || 'l0') + ' zoom=' + z.toFixed(4) + ' h=' + Math.round(h) + '/' + Math.round(availH));
     });
   }
@@ -897,7 +910,8 @@ function stepBreakdownRowsHtml(count, rates) {
 
 // 見積書の内訳の表は、A・B・C・システム関連料金・合計の全表で共通の4列（項目／人数／単価／金額）に割り付け、
 // 縦線の位置をそろえる（table-layout: fixed＋共通のcolgroup、2026-12-24）。小計・合計のラベルは3列分にまたがせる。
-const DETAIL_GRID_COLS = '<colgroup><col style="width:46%"><col style="width:16%"><col style="width:18%"><col style="width:20%"></colgroup>';
+// 項目列は項目名が1行に収まるよう広めにとり、折り返さない（white-space: nowrap。収まらない場合はfitPageScript()が縮小、2026-12-25）。
+const DETAIL_GRID_COLS = '<colgroup><col style="width:54%"><col style="width:13%"><col style="width:15%"><col style="width:18%"></colgroup>';
 const DETAIL_GRID_TABLE = '<table class="detail-grid">' + DETAIL_GRID_COLS;
 function detailBreakdownHtml(r) {
   let html = '<div class="section">内訳</div>';
@@ -981,7 +995,8 @@ function detailTotalHtml(r) {
 }
 // ========== 見積書 ==========
 // signing=true：締結用セット先頭の「料金計算明細」（2026-12-25）。見積書と同じレイアウトで、タイトルを「料金計算明細」、
-// 有効期限と「下記のとおりお見積りいたします。」を出さず、枠の見出しを「お振替月額」にする。
+// 有効期限と「下記のとおりお見積りいたします。」を出さず、枠の見出しを「お振替月額」にする。文字サイズ・縮小率を見積書と
+// そろえるため、2行は削除せず空白の行（.fit-hidden）として同じ高さを残す。
 function estimateContentHtml(r, signing = false) {
   // 内訳つき見積書（2026-12-25、旧「見積書」と「料金計算明細」を1枚に統合）。
   // 上から：ヘッダー（スポットの書類と同じ配置）→「下記のとおり〜」＋お見積り額（月額）の枠 → 内訳（A・B・C・
@@ -1007,6 +1022,8 @@ function estimateContentHtml(r, signing = false) {
     .detail-doc table:not(.info-table):not(.doc-header) th, .detail-doc table:not(.info-table):not(.doc-header) td { padding-top: 5px; padding-bottom: 5px; }
     .detail-doc .section { margin: 12px 0 6px; }
     .detail-doc table.detail-grid { table-layout: fixed; width: 100%; }
+    .detail-doc table.detail-grid td, .detail-doc table.detail-grid th { white-space: nowrap; }
+    .detail-doc .fit-hidden { visibility: hidden; }
     .detail-doc .estimate-counts { font-size: 9.5pt; margin: 0 0 2px; }
     .spot-doc .amount-sub { display: block; font-size: 9pt; font-weight: normal; color: #000; margin-top: 2px; }
   </style>
@@ -1014,9 +1031,9 @@ function estimateContentHtml(r, signing = false) {
   <div class="title">${signing ? '料金計算明細' : '見積書'}</div>
   <table class="doc-header">
     <tr><td class="doc-client"><div class="spot-client-name">${r.clientName || '　　　　　　　　　　　　'} 御中</div></td><td></td></tr>
-    <tr><td class="doc-client">${signing ? '' : '<div class="doc-lead">下記のとおりお見積りいたします。</div>'}
+    <tr><td class="doc-client"><div class="doc-lead${signing ? ' fit-hidden' : ''}">${signing ? '　' : '下記のとおりお見積りいたします。'}</div>
         <div class="amount-box"><span class="amount-label">${signing ? 'お振替月額' : 'お見積り額（月額）'}</span><span class="amount-value">${t.total.toLocaleString()}円</span><span class="amount-sub">税抜小計 ${t.subtotal.toLocaleString()}円</span></div></td>
-        <td class="doc-office">発行日：${fmt(today)}<br>${signing ? '' : '有効期限：' + fmt(expiry) + '<br>'}${officeInfoHtml()}</td>
+        <td class="doc-office">発行日：${fmt(today)}<br>${signing ? '<span class="fit-hidden">　</span>' : '有効期限：' + fmt(expiry)}<br>${officeInfoHtml()}</td>
     </tr>
   </table>
   </div>
